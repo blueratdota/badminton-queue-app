@@ -485,7 +485,6 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .toast-note{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,20px));left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:99px;background:var(--court-deep);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--shadow);white-space:nowrap}
 
 /* Court Call Ring & Modal Overlay */
-.sound-banner{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;background:var(--tint);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer;border:0;width:100%;text-align:center}
 .call-shade{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .18s ease}
 .call-dialog{width:min(460px,100%);max-height:88dvh;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--sheet);box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .call-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 16px;background:linear-gradient(135deg,var(--court-live),var(--court-deep));color:#fff;text-align:center}
@@ -495,10 +494,10 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .call-head h2{margin:2px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em}
 .call-head p{margin:0;font-size:14px;opacity:.88}
 .call-body{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.call-card{border-radius:16px;background:var(--card);border:1px solid var(--sep);overflow:hidden}
+.call-card{flex-shrink:0;border-radius:16px;background:var(--card);border:1px solid var(--sep);overflow:hidden}
 .call-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:var(--court);color:#fff}
-.call-card-top b{font-size:18px;font-weight:800}
-.call-card-top span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.9}
+.call-card-top b{font-size:18px;font-weight:800;white-space:nowrap}
+.call-card-top span{text-align:right;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.9}
 .call-matchup{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 14px;text-align:center}
 .call-team{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;font-size:20px;font-weight:700;line-height:1.25}
 .call-player{display:inline-flex;align-items:center;gap:5px}
@@ -509,7 +508,6 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 </style>
 
 <div class="app">
-  <button class="sound-banner" id="soundBanner" data-act="enableSound" hidden>Tap here to enable court call ring</button>
   <header class="bar">
     <button class="tb glass back" data-icon="back" data-act="backNav" id="backBtn" aria-label="Back" title="Back" hidden></button>
     <h1 id="title">Shuttle Queue</h1>
@@ -724,11 +722,13 @@ const avg = ids => { const s = players(ids).map(p => p.skill); return s.length ?
 const sum = ps => ps.reduce((a, p) => a + p.skill, 0);
 const names = ids => ids.map(id => P(id)?.name ?? 'Removed player').join(' & ');
 function onCourt() { return new Set(S.courts.flatMap(c => c.match ? [...c.match.a, ...c.match.b] : [])); }
+/** Extra counted games for someone who came straight off court into a scheduled match; each ordinary game removes one. */
+const SCHEDULED_PENALTY=1;
 /** Games played plus any arrival credit: what "fewest games first" compares. */
 function scheduledPenalties() {
   const n = {};
   for (const r of counted()) for (const id of [...r.a,...r.b]) {
-    if (r.scheduled && (r.jumpers||[]).includes(id)) n[id]=2;
+    if (r.scheduled && (r.jumpers||[]).includes(id)) n[id]=SCHEDULED_PENALTY;
     else if (!r.scheduled) n[id]=Math.max(0,(n[id]||0)-1);
   }
   return n;
@@ -750,11 +750,33 @@ function gamesCounted() {
   for (const id in n) n[id]+=penalty[id]||0;
   return n;
 }
+/** Catch Up's goal: the average games actually played by everyone here (arrival credit not counted), rounded down. */
+function catchUpTarget() {
+  const here = S.players.filter(p => !p.away);
+  return here.length ? Math.floor(here.reduce((t, p) => t + played(p.id), 0) / here.length) : 0;
+}
+const catchingUp = (p, target = catchUpTarget()) => !!p.catchUp && played(p.id) < target;
+/** Catch Up's one exception to "no straight back": a player catching up who just came off court plays again at once
+    when rested players all at exactly their level fill the game. Moved to Front and locked teammates keep the normal rules. */
+function catchUpReturn(f, line) {
+  if (line.some(p => p.first)) return null;
+  const off = lastOffCourt(), target = catchUpTarget(), need = f === 'singles' ? 1 : 3;
+  for (const k of line) {
+    if (!off.has(k.id) || !k.catchUp || k.lock || played(k.id) >= target) continue;
+    const mates = line.filter(p => !off.has(p.id) && level(p.skill) === level(k.skill) && !p.lock).slice(0, need);
+    if (mates.length < need) continue;
+    const note = `${k.name} catching up: all at one level`;
+    if (f === 'singles') return { format: 'singles', a: [k], b: mates, options: 1, note };
+    const t = fairSplits([k, ...mates])[0];
+    return { format: 'doubles', a: t.a, b: t.b, options: 1, note };
+  }
+  return null;
+}
 /** Everyone here and off court: anyone moved to the front, then the four who just came off behind everyone rested (so nobody
-    behind on games goes straight back on court), then fewest games counted, then longest rested. */
+    behind on games goes straight back on court), then anyone catching up, then fewest games counted, then longest rested. */
 function queue() {
-  const busy = onCourt(), n = gamesCounted(), off = lastOffCourt();
-  const key = p => [p.first ? 0 : 1, off.has(p.id) ? 1 : 0, n[p.id] || 0, p.readyAt];
+  const busy = onCourt(), n = gamesCounted(), off = lastOffCourt(), target = catchUpTarget();
+  const key = p => [p.first ? 0 : 1, off.has(p.id) ? 1 : 0, catchingUp(p, target) ? 0 : 1, n[p.id] || 0, p.readyAt];
   return S.players.filter(p => !busy.has(p.id) && !p.away).sort((x, y) => cmp(key(x), key(y)));
 }
 function eligible(f) { return queue().filter(p => !p.paused && (p.pref === 'any' || p.pref === f)); }
@@ -1082,6 +1104,7 @@ const LOCK_WAIT=30*60000, LOCK_LOWER=0.5, LOCK_HIGHER=1.25;
 function pick(f, line, choice = 0, allowIdleRelease = false) {
   const old=matchupHistory;matchupHistory=lastTeamOpponents();
   try {
+    const back=choice===0&&catchUpReturn(f,line);if(back)return back;
     let normal=pickAvailable(f,line,choice);
     const full=f==='doubles'&&line.length===eligible(f).length,history=matchupHistory;
     const levels=p=>p.a.length===2?resolvedLevels([...p.a,...p.b].map(x=>x.id)):[...p.a,...p.b].map(x=>x.skill);
@@ -1497,6 +1520,7 @@ function finish(cid, winner) {
   const now = Date.now();
   if (winner != null) [...m.a, ...m.b].forEach((id, n) => { const p = P(id); if (p) { p.readyAt = now + n; p.first = false; p.since = now; } });
   c.match = null;
+  if (winner != null) { const target = catchUpTarget(); for (const p of S.players) if (p.catchUp && played(p.id) >= target) delete p.catchUp; } // Catch Up switches itself off at the average
   refreshSchedule();
   if (winner != null) c.manual = null; // a finished game ends manual mode; a cancelled one keeps the lineup, like Undo Start
 }
@@ -1710,7 +1734,17 @@ let sessionsUnsub = null, clubsUnsub = null;
 let pendingOpenSessionId = null;
 let toastTimer = null;
 const isReadOnly = () => Boolean(activeClub && clubRole === 'player');
-const persist = fn => { chain = chain.then(fn).catch(e => console.warn('Save failed', e)); };
+const persist = fn => { chain = chain.then(fn).catch(saveFailed); };
+function saveFailed(e) {
+  console.warn('Save failed', e);
+  showToast(e?.code === 'conflict'
+    ? 'Another device changed this session first. Your last change was not saved.'
+    : 'Could not save your last change. Check the connection, or unlock Admin again.');
+  // Show what the cloud really holds instead of an edit that never landed.
+  if (lastSnapshot && activeClub) setTimeout(() => { if (lastSnapshot) applyClubSnapshot(clone(lastSnapshot)); });
+}
+const cloudBase = new Map(); // session id -> cloud updatedAt this browser's copy is based on
+let lastSnapshot = null;     // last session list received from the club, kept untouched by local edits
 function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
@@ -1766,8 +1800,9 @@ function writeSession(x) {
   if (activeClub && clubRole === 'admin' && window.ClubCloud) {
     const data = clone(x), club = activeClub, snap = [...sessions.values()];
     pending.set(x.id, (pending.get(x.id) || 0) + 1);
-    persist(() => window.ClubCloud.saveSession(club.slug, data)
-      .then(() => window.ClubCloud.updateClubSummary(club, snap))
+    // The base is read when the write's turn comes, so back-to-back saves from this browser chain cleanly.
+    persist(() => window.ClubCloud.saveSession(club.slug, data, cloudBase.get(x.id))
+      .then(v => { cloudBase.set(x.id, v); return window.ClubCloud.updateClubSummary(club, snap); })
       .finally(() => pending.set(x.id, Math.max(0, (pending.get(x.id) || 1) - 1))));
     return;
   }
@@ -1883,7 +1918,8 @@ const ICON = {
   users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.8"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87M16 3.63a3.8 3.8 0 0 1 0 7.74"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7.5V12l3 2"/>',
   person: '<circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.5a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5V21"/>',
-  people: '<path d="M14 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="8" cy="7.5" r="3.8"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87"/>',
+  personSlash: '<circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.5a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5V21M3 3l18 18"/>',
+  people: '<path d="M14 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="8" cy="7.5" r="3.8"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87M15 3.8a3.8 3.8 0 0 1 0 7.4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2" fill="currentColor"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
   lockOpen: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2"/><path d="M8 10.5V7a4 4 0 0 1 7.75-1.4"/>',
@@ -1917,6 +1953,7 @@ function roleBarHTML() {
     const bellLabel = alertPrefs.mode === 'off' ? 'Muted' : alertPrefs.mode === 'mine' && alertPrefs.playerName ? alertPrefs.playerName : 'Alerts';
     return `<span class="role-pill player"><i class="live-dot"></i>${view === 'dash' ? 'View Only' : 'Player · View Only'}</span>
       ${view === 'home' ? `<button class="btn tinted small-btn" data-act="open" data-modal="courtAlerts">${ic('bell')}${esc(bellLabel)}</button>` : ''}
+      <button class="btn tinted small-btn" data-act="copyPlayerLink">${ic('link')}Share</button>
       <button class="btn tinted small-btn" data-act="open" data-modal="adminUnlock">Admin</button>`;
   }
   if (view === 'dash') {
@@ -1924,19 +1961,13 @@ function roleBarHTML() {
   }
   return `<span class="role-pill admin">Admin</span>
     <button class="btn tinted small-btn" data-act="copyPlayerLink">Share Link</button>
-    <button class="btn tinted small-btn" data-act="switchToPlayer">Player View</button>`;
-}
-function updateSoundBanner() {
-  const banner = document.getElementById('soundBanner');
-  if (!banner) return;
-  const needUnlock = isReadOnly() && alertPrefs.mode !== 'off' && !audioUnlocked && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-  banner.hidden = !needUnlock;
+    <button class="btn tinted small-btn" data-act="switchToPlayer">Player View</button>
+    <button class="btn tinted small-btn" data-act="signOutAdmin">Sign Out</button>`;
 }
 function draw() {
   if (!S && view === 'dash') view = activeClub ? 'home' : (clubMode ? 'clubs' : 'home');
   home = view !== 'dash';
   const ro = isReadOnly();
-  updateSoundBanner();
   const showBack = view === 'dash' || (view === 'home' && clubMode);
   const showTools = view === 'dash';
   const showRoleBar = Boolean(activeClub && view !== 'clubs');
@@ -2129,7 +2160,7 @@ function queueSection() {
   const rows = q.map(p => {
     const pos = p.paused ? null : ++n;
     const body = `<span class="pos">${pos ?? ic('pauseCircle')}</span>
-      <span class="who"><b>${esc(p.name)}</b><small>${played(p.id)} played${scheduledPenalties()[p.id] ? ` · priority cooldown ${scheduledPenalties()[p.id]}` : ''}${isLocked(p) ? ` · with ${esc(P(p.lock).name)}` : ''}${waitedLabel(p)}</small></span>`;
+      <span class="who"><b>${esc(p.name)}</b><small>${played(p.id)} played${catchingUp(p) ? ' · catching up' : ''}${scheduledPenalties()[p.id] ? ` · priority cooldown ${scheduledPenalties()[p.id]}` : ''}${isLocked(p) ? ` · with ${esc(P(p.lock).name)}` : ''}${waitedLabel(p)}</small></span>`;
     if (ro) {
       return `<div class="row-cell qrow ${p.paused ? 'paused' : ''}" data-player="${p.id}"><div class="qmain ro">${body}</div></div>`;
     }
@@ -2223,7 +2254,7 @@ function menuSpec({ kind, id }) {
       message: `${playing ? `${plural(playing, 'game')} still on court will be cancelled. Finish them first to record winners. ` : ''}The session moves to Past Sessions. It can be reopened.`,
       items: [it('End Session', 'endSession', { danger: true })] }; }
     case 'court': { const c = courtById(id); if (!c) return null;const r=scheduledOnCourt(id);if(r)return {items:[it('Postpone 10 min','schedulePostpone',{id:r.id}),it('Cancel Request','scheduleCancel',{id:r.id,danger:true})]}; return { items: [
-      ...(c.match ? [it('Undo Start', 'undoStart', { id, icon: 'undo' })] : S.tournament ? [] : [it('Choose Players', 'manualPick', { id, icon: 'people' }),
+      ...(c.match ? [it('Undo Start', 'undoStart', { id, icon: 'undo' })] : S.tournament ? [] : [it('Manual Mode', 'manualPick', { id, icon: 'people' }),
         ...(c.manual ? [it('Back to Automatic', 'manualOff', { id, icon: 'shuffle' })] : [])]),
       it(`Remove ${c.name}`, 'askRmCourt', { id, icon: 'trash', danger: true, disabled: !!c.match })] }; }
     case 'removeCourt': { const c = courtById(id); if (!c) return null; return { confirm: true, title: `Remove ${c.name}?`,
@@ -2233,7 +2264,9 @@ function menuSpec({ kind, id }) {
     case 'player': { const p = P(id); if (!p) return null; return { items: [
       it('Edit Name or Level', 'edit', { id, icon: 'pencil' }),
       it(p.paused ? 'Back In' : 'Sit Out', 'pause', { id, icon: p.paused ? 'play' : 'pause' }),
-      it('Move to Front', 'front', { id, icon: 'toFront' }), it('Not Here', 'away', { id, icon: 'pause' }), { divider: true },
+      it('Move to Front', 'front', { id, icon: 'toFront' }),
+      ...(p.catchUp || played(p.id) < catchUpTarget() ? [it(p.catchUp ? 'Stop Catching Up' : 'Catch Up', 'catchUp', { id, icon: 'toFront' })] : []),
+      it('Not Here', 'away', { id, icon: 'personSlash' }), { divider: true },
       it('Remove from Session', 'askRemove', { id, icon: 'trash', danger: true })] }; }
     case 'remove': { const p = P(id); if (!p) return null; return { confirm: true, title: `Remove ${p.name}?`,
       message: "They leave this session's queue. Games they played stay in the history.",
@@ -2261,7 +2294,7 @@ function renderMenu() {
   const el = document.getElementById('menu');
   const spec = menu && menuSpec(menu);
   if (!spec) return closeMenu();
-  const attrs = i => [i.id ? `data-id="${i.id}"` : '', ...Object.entries(i.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`)].join(' ');
+  const attrs = i => [i.id ? `data-id="${esc(i.id)}"` : '', ...Object.entries(i.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`)].join(' ');
   const item = i => i.divider ? '<hr>' : i.header ? `<p class="mh">${esc(i.header)}</p>`
     : `<button role="menuitem" class="mi ${i.danger ? 'danger' : ''}" data-act="${i.act}" ${attrs(i)} ${i.disabled ? 'disabled' : ''}>${spec.checks ? `<span class="chk">${i.checked ? ic('check') : ''}</span>` : ''}<span class="ml">${esc(i.label)}</span>${i.icon ? ic(i.icon) : ''}</button>`;
   el.innerHTML = `<div class="pop-scrim" data-act="closeMenu"></div><div class="pop ${spec.confirm ? 'confirm' : ''}" role="menu" aria-label="${esc(spec.title || 'Menu')}">
@@ -2280,6 +2313,7 @@ function renderMenu() {
 const HOW = {
   queue: ['**Fewest games first.** Whoever has played the fewest counted games is due next; ties go to whoever has rested longest.',
     '**Rest.** Players just off court sit out the next game when enough rested players are waiting.',
+    '**Catch Up** (player menu, off by default): a player behind on games goes to the front of the line, and straight back on after a game only when all four are at one level, until their games played reach the night\'s average. Then it switches off.',
     '**Late arrivals.** 30+ minutes after the first game, the first 4 late arrivals go to the front of the line, at most 2 in one game.',
     "**Cancelled games** don't count for anyone, and the four go back to where they were in line."],
   matching: ['Tries four players at the **same or neighbouring levels**, then up to **2 levels** apart.',
@@ -2436,7 +2470,7 @@ function renderModal() {
       const select=k=>`<label class="row-cell split">Player ${k%half+1}<select data-schedule-slot="${k}"><option value="">Choose</option>${S.players.filter(p=>slots[k]===p.id||!slots.includes(p.id)).map(p=>`<option value="${p.id}" ${slots[k]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
       html=sheet('Schedule a Match',section('Format',`<div class="row-cell"><div class="seg">${['singles','doubles'].map(x=>`<button data-act="scheduleFormat" data-f="${x}" aria-pressed="${f===x}">${cap(x)}</button>`).join('')}</div></div>`)
         +section('Team A',Array.from({length:half},(_,k)=>select(k)).join(''))+section('Team B',Array.from({length:half},(_,k)=>select(half+k)).join(''))
-        +`${!Number.isFinite(S.hours)||!(S.hours>0)?'<p class="sec-f">Set the session length in Session Settings before scheduling a match.</p>':''}<p class="sec-f">Each participant must have completed one game. Available participants wait for the others. Exact teams override locks and matching rules; you still press Start. Immediate returners get a temporary two-game queue-priority penalty and need one ordinary game before another scheduled match. An idle court may use held players once per request.</p>${m.error?`<p role="alert">${esc(m.error)}</p>`:''}`,
+        +`${!Number.isFinite(S.hours)||!(S.hours>0)?'<p class="sec-f">Set the session length in Session Settings before scheduling a match.</p>':''}<p class="sec-f">Each participant must have completed one game. Available participants wait for the others. Exact teams override locks and matching rules; you still press Start. Immediate returners get a temporary one-game queue-priority penalty and need one ordinary game before another scheduled match. An idle court may use held players once per request.</p>${m.error?`<p role="alert">${esc(m.error)}</p>`:''}`,
         {left:{label:'Back',act:'scheduleBack'},right:{label:'Save',act:'scheduleSave'}});
     } else {
       html=sheet('Scheduled Matches',section('',(S.scheduled||[]).map(r=>`<div class="row-cell"><b>${esc(names(r.a))} vs ${esc(names(r.b))}</b><p class="small muted">${cap(r.format)} · ${scheduledStatus(r)}</p>${!scheduledDone(r)&&!scheduledPlaying(r)?`<button class="btn" data-act="schedulePostpone" data-id="${r.id}">Postpone 10 min</button><button class="btn danger" data-act="scheduleCancel" data-id="${r.id}">Cancel Request</button>`:''}</div>`).join('')||'<div class="row-cell muted">No scheduled matches.</div>')
@@ -2544,25 +2578,29 @@ function renderModal() {
     const t = S.tournament, cur = theme();
     const sess = section('Session', `<div class="row-cell"><input class="field" id="sessName" placeholder="${esc(title({ date: S.date }))}" value="${esc(S.name || '')}" maxlength="40" aria-label="Session name"></div>
         <div class="row-cell split"><span>Length: ${S.hours ?? 2} h</span><span class="seg small"><button data-act="sessHours" data-d="-0.5" aria-label="Shorter">−</button><button data-act="sessHours" data-d="0.5" aria-label="Longer">+</button></span></div>
-        ${S.ended == null && endsAt() ? `<div class="row-cell muted">${esc(lengthLabel(S))}</div>` : ''}
-        ${S.ended == null ? `<button class="row-cell btnrow danger" data-act="menu" data-menu="endSession">${ic('flag')}End Session</button>`
+        ${S.ended == null && endsAt() ? `<div class="row-cell muted">${esc(lengthLabel(S))}</div>` : ''}`);
+    const mode = section('Mode', `<div class="row-cell"><div class="seg" role="group" aria-label="Mode">
+        <button aria-pressed="${!t}" data-act="mode" data-mode="queue">Queue</button>
+        <button aria-pressed="${!!t}" data-act="mode" data-mode="tournament">Tournament</button></div></div>`,
+        'Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.');
+    const matching = !t ? section('Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div>`, matchingHelp()) : '';
+    const lineups = section('Lineups', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>
+        <button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`);
+    const courtsSec = section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
+        <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`);
+    const clubSec = activeClub ? section('Club & Live Sharing', `<button class="row-cell btnrow accent" data-act="copyPlayerLink">${ic('link')}Copy Player View Link</button>
+        <button class="row-cell btnrow accent" data-act="switchToPlayer">${ic('users')}Preview as Player (View Only)</button>
+        <button class="row-cell btnrow danger" data-act="signOutAdmin">${ic('lock')}Sign Out of Admin</button>`,
+        `Players with the link watch ${esc(activeClub.name)} live without any controls.`) : '';
+    const device = section('This device', `<div class="row-cell"><div class="seg" role="group" aria-label="Appearance">${['system', 'light', 'dark'].map(v =>
+        `<button aria-pressed="${cur === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('')}</div></div>
+        <button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`,
+        'Applies to every session. Data codes copy sessions between devices; no file needed.');
+    const endDel = section('', `${S.ended == null ? `<button class="row-cell btnrow danger" data-act="menu" data-menu="endSession">${ic('flag')}End Session</button>`
           : `<button class="row-cell btnrow accent" data-act="reopen" data-id="${S.id}">${ic('undo')}Reopen Session</button>`}
         <button class="row-cell btnrow danger" data-act="askDelete" data-id="${S.id}">${ic('trash')}Delete Session</button>`,
       S.ended != null ? `Ended ${endLabel(S)}. Reopen it to play again.` : '');
-    const clubSec = activeClub ? section('Club & Live Sharing', `<button class="row-cell btnrow accent" data-act="copyPlayerLink">${ic('link')}Copy Player View Link</button>
-        <button class="row-cell btnrow accent" data-act="switchToPlayer">${ic('users')}Preview as Player (View Only)</button>`,
-        `Players with the link watch ${esc(activeClub.name)} live without any controls.`) : '';
-    html = sheet('Session Settings', sess + clubSec + section('Data', `<button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`, 'Copy and paste a code between devices; no file needed.') + section('Mode', `<div class="row-cell"><div class="seg" role="group" aria-label="Mode">
-        <button aria-pressed="${!t}" data-act="mode" data-mode="queue">Queue</button>
-        <button aria-pressed="${!!t}" data-act="mode" data-mode="tournament">Tournament</button></div></div>`,
-        'Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.')
-      + (!t ? section('Queue matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div>`,matchingHelp()) : '')
-      + section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
-        <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`)
-      + section('', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>`)
-      + section('', `<button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`)
-      + section('Appearance', `<div class="row-cell"><div class="seg" role="group" aria-label="Appearance">${['system', 'light', 'dark'].map(v =>
-        `<button aria-pressed="${cur === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('')}</div></div>`),
+    html = sheet('Session Settings', sess + mode + matching + lineups + courtsSec + clubSec + device + endDel,
       { left: null, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'newSession') {
     const earlier = [...sessions.values()].filter(x => x.players.length).sort((a, b) => b.date - a.date), pool = playerPool([...sessions.values()]);
@@ -2691,6 +2729,9 @@ let alertPrefs = (() => {
 })();
 function saveAlertPrefs() { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)); } catch {} }
 let audioCtx = null, audioUnlocked = false;
+// iOS Safari 17+: play Web Audio as media so the ring isn't muted by the silent switch.
+// ponytail: older iOS stays muted on silent; an <audio> element fallback would cover it.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 function unlockCourtAudio() {
   if (typeof window === 'undefined') return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -2703,7 +2744,6 @@ function unlockCourtAudio() {
     const src = audioCtx.createBufferSource();
     src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
     audioUnlocked = true;
-    updateSoundBanner();
   } catch {}
 }
 let ringTimers = [], activeRingNodes = [];
@@ -2774,7 +2814,7 @@ function detectNewCourtCalls(sessionList) {
       const isMine = Boolean(mineKey) && allNames.some(n => n.toLowerCase() === mineKey);
       if (alertPrefs.mode === 'mine' && !isMine) continue;
       newCalls.push({
-        key,
+        key, court: `${x.id}:${c.id}`,
         sessionName: title(x),
         courtName: c.name,
         format: teamA.length === 1 ? 'Singles' : 'Doubles',
@@ -2784,8 +2824,9 @@ function detectNewCourtCalls(sessionList) {
   }
   seenMatchesReady = true;
   if (newCalls.length) {
-    const existingKeys = new Set(activeCalls.map(c => c.key));
-    for (const call of newCalls) if (!existingKeys.has(call.key)) activeCalls.push(call);
+    // One card per court: a court started again replaces its older call. Cards in court order.
+    for (const call of newCalls) activeCalls = [...activeCalls.filter(c => c.court !== call.court), call];
+    activeCalls.sort((a, b) => a.courtName.localeCompare(b.courtName, undefined, { numeric: true }));
     renderCallAlert();
     ringCourtCall();
   }
@@ -2817,7 +2858,6 @@ function renderCallAlert() {
     </div>
     <div class="call-body">${cards}</div>
     <div class="call-foot">
-      <button class="btn tinted" data-act="replayRing">${ic('bell')}Ring Again</button>
       <button class="btn prominent" data-act="dismissCall">Got It</button>
     </div>
   </div></div>`;
@@ -2828,15 +2868,15 @@ const READ_ONLY_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
   'openSession', 'dashboardTab', 'open', 'tab', 'close', 'shade', 'closeMenu', 'theme',
   'copyPlayerLink', 'switchToPlayer', 'localMode',
-  'enableSound', 'alertMode', 'testRing', 'dismissCall', 'replayRing',
+  'alertMode', 'testRing', 'dismissCall',
 ]);
 const NO_SESSION_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
   'openSession', 'open', 'close', 'shade', 'closeMenu', 'theme', 'copyPlayerLink',
-  'switchToPlayer', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
+  'switchToPlayer', 'signOutAdmin', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
   'saveEdit', 'levelApply', 'levelSnooze', 'askDelPlayer', 'delPlayer', 'askDelete',
   'deleteSession', 'reopen', 'exportDataCode', 'openImportCode', 'copyDataCode', 'importDataCode',
-  'enableSound', 'alertMode', 'testRing', 'dismissCall', 'replayRing',
+  'alertMode', 'testRing', 'dismissCall',
 ]);
 const READ_ONLY_MODALS = new Set([
   'results', 'allPlayers', 'sessionPlayers', 'howItWorks', 'enterClub', 'adminUnlock', 'createClub', 'courtAlerts',
@@ -2903,8 +2943,23 @@ function enterClub(club, role, targetSessionId = null) {
   if (!pendingOpenSessionId) updateUrl();
   renderModal();
   render();
+  cloudBase.clear();
+  lastSnapshot = null;
+  subscribeClub(club);
+}
+
+function subscribeClub(club) {
   if (!window.ClubCloud) return;
-  sessionsUnsub = window.ClubCloud.subscribeSessions(club.slug, list => {
+  if (sessionsUnsub) { try { sessionsUnsub(); } catch {} sessionsUnsub = null; }
+  sessionsUnsub = window.ClubCloud.subscribeSessions(club.slug, list => { lastSnapshot = list; applyClubSnapshot(clone(list)); }, err => {
+    console.warn('Club live sync error', err);
+    showToast('Connection interrupted — retrying…');
+    // A Firestore listener stops for good after an error, so start a new one.
+    setTimeout(() => { if (activeClub && activeClub.slug === club.slug) subscribeClub(activeClub); }, 5000);
+  });
+}
+
+function applyClubSnapshot(list) {
     const docs = new Map(list.map(x => [x.id, x]));
     // Keep in-flight admin edits until Firestore confirms them.
     if (clubRole === 'admin') {
@@ -2912,6 +2967,8 @@ function enterClub(club, role, targetSessionId = null) {
         if (count > 0 && sessions.has(sid)) docs.set(sid, sessions.get(sid));
       }
     }
+    // Remember which cloud version each accepted copy is based on, so a save can tell if another device wrote since.
+    for (const x of list) if (docs.get(x.id) === x) cloudBase.set(x.id, x.updatedAt ?? null);
     sessions = docs;
     sessionsLoaded = true;
     for (const x of sessions.values()) normalizeEnd(x);
@@ -2940,11 +2997,17 @@ function enterClub(club, role, targetSessionId = null) {
     }
     if (S) refreshSchedule();
     render();
-    if (ui.modal && ['results', 'allPlayers', 'sessionPlayers'].includes(ui.modal.type)) renderModal();
-  }, err => {
-    console.warn('Club live sync error', err);
-    showToast('Connection interrupted — retrying…');
-  });
+    if (ui.modal && ['results', 'allPlayers', 'sessionPlayers'].includes(ui.modal.type)) refreshOpenSheet();
+}
+
+// Redraw a live sheet without losing the reader's place: skip while they type, keep the scroll position.
+function refreshOpenSheet() {
+  const a = document.activeElement;
+  if (a && a.closest('#modal') && a.matches('input, textarea, select')) return;
+  const top = document.querySelector('#modal .sbody')?.scrollTop || 0;
+  renderModal();
+  const body = document.querySelector('#modal .sbody');
+  if (body) body.scrollTop = top;
 }
 
 function leaveClub() {
@@ -2952,6 +3015,11 @@ function leaveClub() {
   activeClub = null;
   clubRole = null;
   sessionsLoaded = false;
+  // Drop the club's sessions so nothing (e.g. the schedule timer) saves them over this device's offline data.
+  sessions = new Map();
+  currentId = null;
+  S = null;
+  lastSnapshot = null;
   seenMatches = new Set();
   seenMatchesReady = false;
   activeCalls = [];
@@ -2987,8 +3055,7 @@ document.addEventListener('click', e => {
   if (fromMenu) closeMenu();
   const m = ui.modal;
   switch (act) {
-    case 'enableSound': unlockCourtAudio(); showToast('Court call ring enabled'); return;
-    case 'alertMode': alertPrefs.mode = b.dataset.v; saveAlertPrefs(); updateSoundBanner(); render(); return renderModal();
+    case 'alertMode': alertPrefs.mode = b.dataset.v; saveAlertPrefs(); render(); return renderModal();
     case 'testRing': {
       unlockCourtAudio();
       const sample = S?.courts?.[0];
@@ -2998,7 +3065,6 @@ document.addEventListener('click', e => {
       activeCalls = [{ key: 'test-' + Date.now(), sessionName: S ? title(S) : (activeClub?.name || 'Club Night'), courtName: sample?.name || 'Court 1', format: 'Doubles', teamA: a, teamB: bTeam, isMine: false }];
       renderCallAlert(); ringCourtCall(); return;
     }
-    case 'replayRing': ringCourtCall(3); return;
     case 'dismissCall': if (b.classList.contains('call-shade') && e.target !== b) return; stopCourtRing(); activeCalls = []; renderCallAlert(); return;
     case 'openClub': {
       const club = clubsList.find(c => c.slug === b.dataset.slug);
@@ -3029,12 +3095,25 @@ document.addEventListener('click', e => {
       showToast('Viewing as Player (read-only)');
       return;
     }
+    case 'signOutAdmin': {
+      if (!window.ClubCloud) return;
+      window.ClubCloud.signOutAdmin().then(() => {
+        if (activeClub) { clubRole = 'player'; seenMatches = new Set(); seenMatchesReady = false; detectNewCourtCalls([...sessions.values()]); }
+        ui.modal = null; closeMenu(); updateUrl(); renderModal(); render();
+        showToast('Signed out of Admin. This device is now view only.');
+      }).catch(() => showToast('Could not sign out. Try again.'));
+      return;
+    }
     case 'copyPlayerLink': {
       if (!activeClub) return;
-      const url = `${location.origin}/club/${encodeURIComponent(activeClub.slug)}?role=player`;
-      Promise.resolve().then(() => navigator.clipboard.writeText(url))
+      // Always a view-only link; from a session's dashboard it opens that session.
+      const url = `${location.origin}/club/${encodeURIComponent(activeClub.slug)}?role=player${view === 'dash' && currentId ? '&session=' + encodeURIComponent(currentId) : ''}`;
+      const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(url))
         .then(() => showToast('Player link copied!'))
         .catch(() => prompt('Copy this player link:', url));
+      // Phones get the share sheet (Messenger, Messages…); a cancelled share does nothing.
+      if (navigator.share) navigator.share({ title: activeClub.name, url }).catch(e => { if (e?.name !== 'AbortError') copy(); });
+      else copy();
       return;
     }
     case 'submitCreateClub': return submitCreateClub();
@@ -3121,6 +3200,7 @@ document.addEventListener('click', e => {
     case 'setPref': P(id).pref = b.dataset.v; break;
     case 'front': { const p = P(id); p.readyAt = Math.min(...S.players.map(x => x.readyAt)) - 1000; p.first = true; break; }
     case 'pause': { const p = P(id); p.paused = !p.paused; break; }
+    case 'catchUp': { const p = P(id); if (p.catchUp) delete p.catchUp; else p.catchUp = true; break; }
     case 'arrive': arrive(id); break;
     case 'away': P(id).away = true; break;
     case 'askRemove': return openMenu('remove', id, rect);
@@ -3237,7 +3317,7 @@ document.addEventListener('keydown', e => {
   if (activeCalls.length) { stopCourtRing(); activeCalls = []; return renderCallAlert(); }
   if (menu) return closeMenu();
   const m = ui.modal; if (!m) return;
-  if (m.confirm) { m.confirm = null; return renderModal(); }
+  if (m.confirm && typeof m.confirm === 'object') { m.confirm = null; return renderModal(); }
   closeModal();
 });
 document.addEventListener('input', e => {
@@ -3439,6 +3519,28 @@ function queueMatchingSelfCheck() {
   console.assert(queue()[0].name === '2', 'fewer games goes first');
   S.players[0].first = true;
   console.assert(queue()[0].name === '1', 'moved to front beats fewer games');
+  { // Catch Up: ahead of fewer queue-counted games, never straight back on, off by itself at the average.
+    S = { players: ['K', 'R', 'A', 'B', 'C', 'D'].map((nm, i) => ({ ...pl(3, i), id: nm, name: nm })), courts: [court('C', 'doubles')], results: [], tournament: null };
+    const cg = (a, b) => ({ a, b, winner: 0, start: 0, end: 1 });
+    S.results = [cg(['A', 'B'], ['C', 'D']), cg(['A', 'B'], ['C', 'D'])];
+    P('K').credit = 1;
+    console.assert(queue()[0].name === 'R', 'without Catch Up, fewer counted games goes first');
+    P('K').catchUp = true;
+    console.assert(catchUpTarget() === 1 && queue()[0].name === 'K', 'a player catching up goes ahead of fewer counted games');
+    S.results.push(cg(['K', 'A'], ['B', 'C']));
+    console.assert(catchingUp(P('K')) && queue().slice(0, 2).map(p => p.name).join() === 'R,D', 'catching up never sends someone straight back on before the rested');
+    S.players.push({ ...pl(4.2, 9), id: 'E', name: 'E' }, { ...pl(4.2, 10), id: 'F', name: 'F' });
+    S.results.splice(2, 0, cg(['A', 'B'], ['C', 'D']), cg(['A', 'B'], ['C', 'D'])); // keeps K below the average
+    const mixedLevels = pick('doubles', eligible('doubles'));
+    console.assert(!mixedLevels || ![...mixedLevels.a, ...mixedLevels.b].some(p => p.id === 'K'), 'no straight back unless all four are at one level');
+    P('E').skill = 3;
+    const oneLevel = pick('doubles', eligible('doubles'));
+    console.assert([...oneLevel.a, ...oneLevel.b].map(p => p.id).sort().join() === 'D,E,K,R', 'straight back for a player catching up when rested players at their level fill the game');
+    S.players.splice(-2); S.results.splice(2, 2);
+    S.courts[0].match = { a: ['K', 'R'], b: ['D', 'A'], start: 0 };
+    finish(S.courts[0].id, 0);
+    console.assert(!P('K').catchUp, 'Catch Up switches off at the average');
+  }
   // Doubles: similar groups, repeat avoidance, balanced teams for new partners, rest first.
   S = { players: [], courts: [], results: [], tournament: null };
   const eight = [5, 4.8, 4.6, 4.4, 4.2, 4.1, 4, 3.9].map(pl);
@@ -3845,6 +3947,7 @@ setInterval(()=>{if(!S)return;const before=JSON.stringify([S.scheduled,S.schedul
 
 // ---------- boot: Firebase multi-club directory in browser, local fallback offline/tests ----------
 function bootLocal() {
+  sessions = new Map(); currentId = null; // never carry a club's sessions into offline data
   let live = true;
   try { const d = JSON.parse(localStorage.getItem(LS_KEY)); if (d?.sessions?.length) { for (const x of d.sessions) { if (!x.ended) delete x.queueMatching; for (const p of x.players || []) p.skill = PRESETS[level(p.skill) - 1]; } /* ponytail: Equal/Balanced hidden for now */ sessions = new Map(d.sessions.map(x => [x.id, x])); currentId = d.currentId; live = !!d.live; } } catch {}
   if (!live && markEndedOnce().length) saveLocal();

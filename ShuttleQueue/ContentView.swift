@@ -48,7 +48,6 @@ struct RootView: View {
                 CourtCallModalOverlay(
                     calls: cloud.activeCourtCalls,
                     myName: cloud.alertPlayerName,
-                    onRingAgain: { CourtBellPlayer.shared.ring() },
                     onDismiss: { cloud.dismissCourtCalls() }
                 )
                 .transition(.opacity)
@@ -63,7 +62,6 @@ struct RootView: View {
 struct CourtCallModalOverlay: View {
     let calls: [CourtCallItem]
     let myName: String
-    let onRingAgain: () -> Void
     let onDismiss: () -> Void
     @State private var ringing = false
 
@@ -137,17 +135,6 @@ struct CourtCallModalOverlay: View {
                 .frame(maxHeight: 380)
 
                 HStack(spacing: 12) {
-                    Button {
-                        ringing.toggle()
-                        onRingAgain()
-                    } label: {
-                        Label("Ring Again", systemImage: "bell.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 46)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(Color.court)
-
                     Button(action: onDismiss) {
                         Text("Got It")
                             .font(.headline)
@@ -1063,7 +1050,6 @@ struct NewSessionSheet: View {
 /// Settings for this session (name, length, end or reopen, mode, courts, locked teammates) and the app's appearance.
 struct SettingsSheet: View {
     @Binding var s: SessionState
-    var others: [SessionState] = []
     var onEnd: () -> Void = {}
     var onDelete: () -> Void = {}
     @AppStorage("appearance") private var appearance = "system" // applied app-wide in ShuttleQueueApp
@@ -1085,6 +1071,47 @@ struct SettingsSheet: View {
                               prompt: Text(s.date.formatted(.dateTime.weekday().day().month())))
                     Stepper("Length: \((s.hours ?? 2).formatted()) h", value: Binding(get: { s.hours ?? 2 }, set: { s.hours = $0 }), in: 1...6, step: 0.5)
                     if s.isLive, s.endsAt != nil, let l = s.lengthLabel(now: .now) { Text(l).foregroundStyle(.secondary) }
+                } header: { Text("Session") }
+                Section {
+                    Picker("Mode", selection: Binding(get: { s.tournament != nil },
+                                                      set: { if $0 { showTournamentSetup = true } else { confirmEndTournament = true } })) {
+                        Text("Queue").tag(false)
+                        Text("Tournament").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                } header: { Text("Mode") } footer: {
+                    Text("Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.")
+                }
+                if s.tournament == nil {
+                    Section {
+                        // ponytail: Equal Skill and Balanced Skill pickers hidden for now; the code paths stay.
+                        Button("How Matching Works", systemImage: "questionmark.circle") { showHow = true }
+                        Toggle("3 levels to avoid repeats", isOn: Binding(get: { s.wide == true }, set: { s.wide = $0 ? true : nil }))
+                    } header: { Text("Matching") } footer: { Text(s.matchingHelp) }
+                }
+                Section("Lineups") {
+                    Button("Locked Teammates", systemImage: "lock") { showLocks = true }
+                    Button("Scheduled Matches", systemImage: "calendar") { showScheduled = true }
+                }
+                Section("Courts") {
+                    LabeledContent("Courts", value: "\(s.courts.count)")
+                    Button("Add Court", systemImage: "plus.rectangle") { s.addCourt() }
+                }
+                Section {
+                    Picker("Appearance", selection: $appearance) {
+                        Text("System").tag("system")
+                        Text("Light").tag("light")
+                        Text("Dark").tag("dark")
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    if let expiry = InstallExpiry.date { // apps installed from Xcode stop opening when their profile runs out
+                        Label(InstallExpiry.label(expiry), systemImage: "clock.badge.exclamationmark")
+                    }
+                } header: { Text("This iPad") } footer: {
+                    Text("Applies to every session. Export and import data from Data on the home screen.")
+                }
+                Section {
                     if s.isLive {
                         Button("End Session", systemImage: "flag.checkered", role: .destructive) { confirmEnd = true }
                             .confirmationDialog("End this session?", isPresented: $confirmEnd, titleVisibility: .visible) {
@@ -1105,50 +1132,8 @@ struct SettingsSheet: View {
                         } message: {
                             Text("^[\(s.games.count) game](inflect: true) and its standings are deleted. This can't be undone.")
                         }
-                } header: { Text("Session") } footer: {
+                } footer: {
                     if s.ended != nil { Text("Ended \(s.endedLabel). Reopen it to play again.") }
-                }
-                Section {
-                    ExportDataButton(sessions: others + [s], currentID: s.id)
-                } header: { Text("Data") } footer: {
-                    Text("Copy all sessions, players and results as a data code, then paste it into Import Data on the other device. To import on this iPad, open Data on the home screen. Matching sessions are replaced; other sessions are kept.")
-                }
-                Section { Button("Scheduled Matches", systemImage: "calendar") { showScheduled = true } }
-                Section {
-                    Picker("Mode", selection: Binding(get: { s.tournament != nil },
-                                                      set: { if $0 { showTournamentSetup = true } else { confirmEndTournament = true } })) {
-                        Text("Queue").tag(false)
-                        Text("Tournament").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                } header: { Text("Mode") } footer: {
-                    Text("Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.")
-                }
-                if s.tournament == nil {
-                    Section {
-                        // ponytail: Equal Skill and Balanced Skill pickers hidden for now; the code paths stay.
-                        Button("How Matching Works", systemImage: "questionmark.circle") { showHow = true }
-                        Toggle("3 levels to avoid repeats", isOn: Binding(get: { s.wide == true }, set: { s.wide = $0 ? true : nil }))
-                    } header: { Text("Queue matching") } footer: { Text(s.matchingHelp) }
-                }
-                Section("Courts") {
-                    LabeledContent("Courts", value: "\(s.courts.count)")
-                    Button("Add Court", systemImage: "plus.rectangle") { s.addCourt() }
-                }
-                Section {
-                    Button("Locked Teammates", systemImage: "lock") { showLocks = true }
-                }
-                Section("Appearance") {
-                    Picker("Appearance", selection: $appearance) {
-                        Text("System").tag("system")
-                        Text("Light").tag("light")
-                        Text("Dark").tag("dark")
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
-                if let expiry = InstallExpiry.date { // apps installed from Xcode stop opening when their profile runs out
-                    Section("This iPad copy") { Label(InstallExpiry.label(expiry), systemImage: "clock.badge.exclamationmark") }
                 }
             }
             .navigationTitle("Session Settings")
@@ -1267,7 +1252,7 @@ struct ContentView: View {
                 }
             }
         }
-        .sheet(isPresented: $showSettings) { SettingsSheet(s: $s, others: others, onEnd: onLeave, onDelete: onDelete).capped() }
+        .sheet(isPresented: $showSettings) { SettingsSheet(s: $s, onEnd: onLeave, onDelete: onDelete).capped() }
         .sheet(isPresented: $showHow) { HowItWorksSheet().capped() }
         .fullScreenCover(isPresented: $showStandings) { StandingsSheet(s: $s, readOnly: readOnly).capped() }
         .sheet(isPresented: $showSessionPlayers) {
@@ -1361,7 +1346,7 @@ struct ContentView: View {
                             Button("Postpone 10 min", systemImage: "clock.arrow.circlepath") { s.postponeScheduled(scheduled.id) }
                             Button("Cancel Request", systemImage: "xmark", role: .destructive) { s.cancelScheduled(scheduled.id) }
                         } else if t == nil {
-                            Button("Choose Players", systemImage: "hand.point.up.left") { if c.manual == nil { s.setManual(true, on: c.id) }; choosing = c }
+                            Button("Manual Mode", systemImage: "hand.point.up.left") { if c.manual == nil { s.setManual(true, on: c.id) }; choosing = c }
                             if c.manual != nil { Button("Back to Automatic", systemImage: "wand.and.stars") { s.setManual(false, on: c.id) } }
                         }
                         Button("Remove \(c.name)", systemImage: "trash", role: .destructive) { removingCourt = c }
@@ -1541,7 +1526,7 @@ struct ContentView: View {
                     // Minutes waited, on the wait rule's clock; orange from 20, when the rule puts them in the next game.
                     TimelineView(.periodic(from: .now, by: 30)) { ctx in
                         let mins = s.started == nil || !s.isLive ? nil : Int(ctx.date.timeIntervalSince(s.waitStart(p)) / 60)
-                        (Text("\(s.played(p.id)) played\(s.scheduledPenalties[p.id, default: 0] > 0 ? " · priority cooldown \(s.scheduledPenalties[p.id]!)" : "")\(s.isLocked(p) ? " · with \(s.player(p.lock!)?.name ?? "")" : "")")
+                        (Text("\(s.played(p.id)) played\(s.catchingUp(p) ? " · catching up" : "")\(s.scheduledPenalties[p.id, default: 0] > 0 ? " · priority cooldown \(s.scheduledPenalties[p.id]!)" : "")\(s.isLocked(p) ? " · with \(s.player(p.lock!)?.name ?? "")" : "")")
                          + Text(mins.map { " · \($0) min" } ?? ""))
                             .font(.caption).foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -1573,6 +1558,11 @@ struct ContentView: View {
             s.update(p.id) { $0.paused.toggle() } // the wait clock keeps running while sitting out
         }
         Button("Move to Front", systemImage: "arrow.up.to.line") { s.moveToFront(p.id) }
+        if p.catchUp == true || s.played(p.id) < s.catchUpTarget {
+            Button(p.catchUp == true ? "Stop Catching Up" : "Catch Up", systemImage: "arrow.up.forward") {
+                s.update(p.id) { $0.catchUp = $0.catchUp == true ? nil : true }
+            }
+        }
         Button("Not Here", systemImage: "person.slash") { s.update(p.id) { $0.away = true } }
         Divider()
         Button("Remove from Session", systemImage: "trash", role: .destructive) { removing = p }
@@ -2865,7 +2855,7 @@ struct ScheduledMatchesSheet: View {
                     }
                     if (s.scheduled ?? []).isEmpty { Text("No scheduled matches.").foregroundStyle(.secondary) }
                     Button("Schedule a Match", systemImage: "calendar.badge.plus") { adding = true }.disabled(!s.isLive || s.tournament != nil)
-                } footer: { Text("Each participant must have completed one game. Available participants wait for the others. Exact teams override locks and matching rules. Start is manual. Immediate returners get a temporary two-game queue-priority penalty and need one ordinary game before another scheduled match. An idle court may use held players once per request.") }
+                } footer: { Text("Each participant must have completed one game. Available participants wait for the others. Exact teams override locks and matching rules. Start is manual. Immediate returners get a temporary one-game queue-priority penalty and need one ordinary game before another scheduled match. An idle court may use held players once per request.") }
             }
             .navigationTitle("Scheduled Matches").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -2919,16 +2909,6 @@ struct ScheduleMatchSheet: View {
 }
 
 /// The same text code works on iPad and web; no file or clipboard read permission is needed.
-private struct ExportDataButton: View {
-    let sessions: [SessionState]
-    var currentID: UUID?
-    @State private var showing = false
-    var body: some View {
-        Button("Export Data Code", systemImage: "doc.on.doc") { showing = true }
-            .sheet(isPresented: $showing) { ExportCodeSheet(sessions: sessions, currentID: currentID).capped() }
-    }
-}
-
 private struct ExportCodeSheet: View {
     let sessions: [SessionState]
     var currentID: UUID?
@@ -2976,6 +2956,7 @@ struct HowItWorksSheet: View {
     static let queue = [
         "**Fewest games first.** Whoever has played the fewest counted games is due next; ties go to whoever has rested longest.",
         "**Rest.** Players just off court sit out the next game when enough rested players are waiting.",
+        "**Catch Up** (player menu, off by default): a player behind on games goes to the front of the line, and straight back on after a game only when all four are at one level, until their games played reach the night's average. Then it switches off.",
         "**Late arrivals.** 30+ minutes after the first game, the first 4 late arrivals go to the front of the line, at most 2 in one game.",
         "**Cancelled games** don't count for anyone, and the four go back to where they were in line.",
     ]

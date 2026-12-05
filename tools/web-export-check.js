@@ -40,7 +40,7 @@ assert.equal(request.postponedUntil,s.date+600000);
 assert.equal(s.courts[0].match.scheduled, request.id);
 assert.deepEqual(r.jumpers,[ids[0]]);
 assert.deepEqual(s.courts[0].match.jumpers,[ids[0]]);
-assert.equal(p.scheduledPenalties()[ids[0]],2);
+assert.equal(p.scheduledPenalties()[ids[0]],1);
 assert.equal(p.scheduledDone(request), true);
 assert.equal(p.played(ids[0]), 1);
 assert.equal(p.scheduledDuration('doubles'), 720000);

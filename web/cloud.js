@@ -16,6 +16,7 @@ import {
   setDoc,
   deleteDoc,
   onSnapshot,
+  runTransaction,
   query,
   where,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
@@ -221,6 +222,7 @@ function decodeSessionFromCloud(data) {
     })),
     tournament: decodeTournamentFromCloud(data.tournament),
   };
+  if (Number.isFinite(data.updatedAt)) out.updatedAt = data.updatedAt;
   if (Number.isFinite(data.hours)) out.hours = data.hours;
   if (data.wide) out.wide = true;
   if (['auto', 'equalSkill', 'balancedSkill'].includes(data.queueMatching)) out.queueMatching = data.queueMatching;
@@ -370,9 +372,20 @@ window.ClubCloud = {
     );
   },
 
-  async saveSession(clubId, sessionObj) {
+  /** Saves only if the cloud copy is still the version `baseUpdatedAt` was read from (undefined = never seen it).
+   *  Throws { code: 'conflict' } when another device wrote first, so edits are never silently overwritten.
+   *  Returns the saved updatedAt, the next save's base. */
+  async saveSession(clubId, sessionObj, baseUpdatedAt) {
     const payload = encodeSessionForCloud(sessionObj);
-    await setDoc(doc(db, 'clubs', clubId, 'sessions', payload.id), payload);
+    const ref = doc(db, 'clubs', clubId, 'sessions', payload.id);
+    await runTransaction(db, async tx => {
+      const cur = await tx.get(ref);
+      if (cur.exists() && (cur.data().updatedAt ?? null) !== (baseUpdatedAt ?? null)) {
+        throw Object.assign(new Error('Session changed on another device'), { code: 'conflict' });
+      }
+      tx.set(ref, payload);
+    });
+    return payload.updatedAt;
   },
 
   async deleteSession(clubId, sessionId) {
