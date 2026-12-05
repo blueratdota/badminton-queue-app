@@ -128,19 +128,20 @@ struct Player: Identifiable, Codable, Equatable {
     var lock: UUID? // locked teammate (set on both): always play doubles as a team; see SessionState's locked teammates
     var levelSet: Date? // when the organiser last changed the level; only later games count towards a level check
     var levelSnooze: Date? // "Not yet" on a level check: hidden until `snoozeGames` more games after this
+    var catchUp: Bool? // Catch Up: called ahead of the line until games played reach the average; clears itself then
 
     var levelName: String { level.title }
 
     init(id: UUID = UUID(), name: String, level: SkillLevel = .highInterm, pref: Preference = .any, paused: Bool = false,
          readyAt: Date = Date(), first: Bool? = nil, since: Date? = nil, credit: Int? = nil, away: Bool? = nil,
-         lock: UUID? = nil, levelSet: Date? = nil, levelSnooze: Date? = nil) {
+         lock: UUID? = nil, levelSet: Date? = nil, levelSnooze: Date? = nil, catchUp: Bool? = nil) {
         self.id = id; self.name = name; self.level = level; self.pref = pref; self.paused = paused
         self.readyAt = readyAt; self.first = first; self.since = since; self.credit = credit; self.away = away
-        self.lock = lock; self.levelSet = levelSet; self.levelSnooze = levelSnooze
+        self.lock = lock; self.levelSet = levelSet; self.levelSnooze = levelSnooze; self.catchUp = catchUp
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, level, skill, pref, paused, readyAt, first, since, credit, away, lock, levelSet, levelSnooze
+        case id, name, level, skill, pref, paused, readyAt, first, since, credit, away, lock, levelSet, levelSnooze, catchUp
     }
 
     init(from decoder: Decoder) throws {
@@ -166,6 +167,7 @@ struct Player: Identifiable, Codable, Equatable {
         lock = try c.decodeIfPresent(UUID.self, forKey: .lock)
         levelSet = try c.decodeIfPresent(Date.self, forKey: .levelSet)
         levelSnooze = try c.decodeIfPresent(Date.self, forKey: .levelSnooze)
+        catchUp = try c.decodeIfPresent(Bool.self, forKey: .catchUp)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -183,6 +185,7 @@ struct Player: Identifiable, Codable, Equatable {
         try c.encodeIfPresent(lock, forKey: .lock)
         try c.encodeIfPresent(levelSet, forKey: .levelSet)
         try c.encodeIfPresent(levelSnooze, forKey: .levelSnooze)
+        try c.encodeIfPresent(catchUp, forKey: .catchUp)
     }
 }
 
@@ -990,6 +993,7 @@ struct SessionState: Codable, Equatable, Identifiable {
         let old = Self.matchupHistory
         Self.matchupHistory = lastTeamOpponents
         defer { Self.matchupHistory = old }
+        if choice == 0, let p = catchUpReturn(format, from: line) { return p }
         var normal = pickAvailable(format, from: line, choice: choice)
         let full = format == .doubles && line.count == eligible(format).count
         func levels(_ p: Pairing) -> [SkillLevel] { p.a.count == 2 ? resolvedLevels((p.a + p.b).map(\.id)) : (p.a + p.b).map(\.level) }
@@ -1456,21 +1460,23 @@ struct SessionState: Codable, Equatable, Identifiable {
     }
 
     /// Everyone here and off court: anyone moved to the front, then the four who just came off behind everyone rested
-    /// (so nobody behind on games goes straight back on court), then fewest games played, then longest rested.
+    /// (so nobody behind on games goes straight back on court), then anyone catching up, then fewest games played, then longest rested.
     var queue: [Player] {
         let busy = onCourt
         let n = gamesCounted
         let off = Set(games.last.map { $0.teamA + $0.teamB } ?? [])
-        let key = { (p: Player) in (p.first == true ? 0 : 1, off.contains(p.id) ? 1 : 0, n[p.id] ?? 0, p.readyAt) }
+        let target = catchUpTarget
+        let key = { (p: Player) in (p.first == true ? 0 : 1, off.contains(p.id) ? 1 : 0, p.catchUp == true && self.played(p.id) < target ? 0 : 1, n[p.id] ?? 0, p.readyAt) }
         return players.filter { !busy.contains($0.id) && $0.away != true }.sorted { key($0) < key($1) }
     }
 
-    /// Games played plus any arrival credit: what "fewest games first" compares.
+    /// Extra counted games for someone who came straight off court into a scheduled match; each ordinary game removes one.
+    static let scheduledPenalty = 1
     var scheduledPenalties: [UUID: Int] {
         var n: [UUID: Int] = [:]
         for r in games {
             for id in r.teamA + r.teamB {
-                if r.scheduled != nil && (r.jumpers ?? []).contains(id) { n[id] = 2 }
+                if r.scheduled != nil && (r.jumpers ?? []).contains(id) { n[id] = Self.scheduledPenalty }
                 else if r.scheduled == nil { n[id] = max(0, n[id, default: 0] - 1) }
             }
         }
@@ -1501,6 +1507,30 @@ struct SessionState: Codable, Equatable, Identifiable {
     // MARK: Stats
 
     func played(_ id: UUID) -> Int { games.filter { ($0.teamA + $0.teamB).contains(id) }.count }
+
+    /// Catch Up's goal: the average games actually played by everyone here (arrival credit not counted), rounded down.
+    var catchUpTarget: Int {
+        let here = players.filter { $0.away != true }
+        return here.isEmpty ? 0 : here.map { played($0.id) }.reduce(0, +) / here.count
+    }
+    func catchingUp(_ p: Player) -> Bool { p.catchUp == true && played(p.id) < catchUpTarget }
+
+    /// Catch Up's one exception to "no straight back": a player catching up who just came off court plays again at once
+    /// when rested players all at exactly their level fill the game. Moved to Front and locked teammates keep the normal rules.
+    // ponytail: takes the first same-level rested players in line and the fairest split; revisit if it should weigh repeats.
+    func catchUpReturn(_ format: Format, from line: [Player]) -> Pairing? {
+        guard !line.contains(where: { $0.first == true }) else { return nil }
+        let off = Set(games.last.map { $0.teamA + $0.teamB } ?? []), target = catchUpTarget
+        for k in line where off.contains(k.id) && k.catchUp == true && k.lock == nil && played(k.id) < target {
+            let mates = Array(line.filter { !off.contains($0.id) && $0.level == k.level && $0.lock == nil }.prefix(format.needed - 1))
+            guard mates.count == format.needed - 1 else { continue }
+            let note = "\(k.name) catching up: all at one level"
+            if format == .singles { return Pairing(format: .singles, a: [k], b: mates, note: note) }
+            let t = Self.fairSplits([k] + mates)[0]
+            return Pairing(format: .doubles, a: t.a, b: t.b, note: note)
+        }
+        return nil
+    }
 
     func wins(_ id: UUID) -> Int {
         results.filter { r in r.winner.map { ($0 == 0 ? r.teamA : r.teamB).contains(id) } ?? false }.count
@@ -1596,6 +1626,10 @@ struct SessionState: Codable, Equatable, Identifiable {
             update(id) { $0.readyAt = now.addingTimeInterval(Double(n) * 0.001); $0.first = nil; $0.since = now }
         }
         courts[i].match = nil
+        if winner != nil { // Catch Up switches itself off once a player reaches the average
+            let target = catchUpTarget
+            for j in players.indices where players[j].catchUp == true && played(players[j].id) >= target { players[j].catchUp = nil }
+        }
         refreshSchedule()
         if winner != nil { courts[i].manual = nil } // a finished game ends manual mode; a cancelled one keeps the lineup, like Undo Start
     }
@@ -2094,6 +2128,29 @@ struct SessionState: Codable, Equatable, Identifiable {
         assert(order.queue[0].name == "2", "fewer games goes first")
         order.moveToFront(order.players[0].id)
         assert(order.queue[0].name == "1", "moved to front beats fewer games")
+        // Catch Up: ahead of fewer queue-counted games, never straight back on, off by itself at the average.
+        var cu = SessionState(players: ["K", "R", "A", "B", "C", "D"].enumerated().map { Player(name: $0.element, readyAt: Date(timeIntervalSinceReferenceDate: Double($0.offset))) })
+        let cid = Dictionary(uniqueKeysWithValues: cu.players.map { ($0.name, $0.id) })
+        func cuGame(_ a: [String], _ b: [String]) -> GameResult { GameResult(teamA: a.map { cid[$0]! }, teamB: b.map { cid[$0]! }, winner: 0, court: "", start: Date()) }
+        cu.results = [cuGame(["A", "B"], ["C", "D"]), cuGame(["A", "B"], ["C", "D"])]
+        cu.update(cid["K"]!) { $0.credit = 1 }
+        assert(cu.queue[0].name == "R", "without Catch Up, fewer counted games goes first")
+        cu.update(cid["K"]!) { $0.catchUp = true }
+        assert(cu.catchUpTarget == 1 && cu.queue[0].name == "K", "a player catching up goes ahead of fewer counted games")
+        cu.results.append(cuGame(["K", "A"], ["B", "C"]))
+        assert(cu.catchingUp(cu.player(cid["K"]!)!) && cu.queue.prefix(2).map(\.name) == ["R", "D"], "catching up never sends someone straight back on before the rested")
+        cu.players += [Player(name: "E", level: .lowAdv), Player(name: "F", level: .lowAdv)]
+        cu.results.insert(contentsOf: [cuGame(["A", "B"], ["C", "D"]), cuGame(["A", "B"], ["C", "D"])], at: 2) // keeps K below the average
+        let mixedLevels = cu.pick(.doubles, from: cu.eligible(.doubles))
+        assert(mixedLevels.map { !($0.a + $0.b).contains { $0.name == "K" } } ?? true, "no straight back unless all four are at one level")
+        cu.players[6].level = .highInterm
+        let oneLevel = cu.pick(.doubles, from: cu.eligible(.doubles))!
+        assert(Set((oneLevel.a + oneLevel.b).map(\.name)) == ["K", "R", "D", "E"], "straight back for a player catching up when rested players at their level fill the game")
+        cu.players.removeLast(2); cu.results.removeSubrange(2..<4)
+        cu.courts = [Court(name: "C", format: .doubles)]
+        cu.courts[0].match = Match(teamA: [cid["K"]!, cid["R"]!], teamB: [cid["D"]!, cid["A"]!])
+        cu.finish(cu.courts[0].id, winner: 0)
+        assert(cu.player(cid["K"]!)!.catchUp == nil, "Catch Up switches off at the average")
         // Shuffle never offers a stacked doubles game, but offers every split when everyone is level.
         let mixed = fairSplits([SkillLevel.lowAdv, .lowAdv, .lowInterm, .lowBeginner].enumerated().map { Player(name: "\($0.offset)", level: $0.element) })
         assert(mixed.count == 2 && !mixed.contains { Set($0.a.map(\.level)) == [.lowAdv] || Set($0.b.map(\.level)) == [.lowAdv] },
@@ -2764,7 +2821,7 @@ enum Simulation {
         s.tournament = nil
         s.courts = s.courts.map { Court(id: $0.id, name: $0.name, format: $0.format) }
         s.players = s.players.enumerated().map { n, p in
-            var q = p; q.readyAt = t0.addingTimeInterval(Double(n) * 0.001); q.first = nil; q.paused = false; q.away = nil; q.since = nil; q.credit = nil; return q
+            var q = p; q.readyAt = t0.addingTimeInterval(Double(n) * 0.001); q.first = nil; q.paused = false; q.away = nil; q.since = nil; q.credit = nil; q.catchUp = nil; return q
         }
         // Latecomers join `arrival` seconds in, added the way the app adds someone who turns up.
         let latecomers = s.players.filter { late.contains($0.name) }
@@ -2887,7 +2944,7 @@ enum Simulation {
         s.results = []; s.tournament = nil
         s.courts = (1...courts).map { Court(name: "Court \($0)", format: .doubles) }
         s.players = s.players.enumerated().map { n, p in
-            var q = p; q.readyAt = t0.addingTimeInterval(Double(n) * 0.001); q.since = nil; q.first = nil; q.paused = false; q.away = nil; q.credit = nil; q.lock = nil; return q
+            var q = p; q.readyAt = t0.addingTimeInterval(Double(n) * 0.001); q.since = nil; q.first = nil; q.paused = false; q.away = nil; q.credit = nil; q.lock = nil; q.catchUp = nil; return q
         }
         if let i = args.firstIndex(of: "-locks"), i + 1 < args.count { // locked teammates
             for pair in args[i + 1].split(separator: ";") {
@@ -3320,12 +3377,10 @@ extension SessionState {
         x.fill(ready.court!, at: now); x.finish(ready.court!, winner: 0, at: now)
         assert(x.scheduledDone(request) && !x.queueUpNext.contains { $0.scheduled == request.id })
         x.results[x.results.count - 1].jumpers = a
-        assert(x.scheduledPenalties[a[0]] == 2, "direct scheduled return gives two priority games")
+        assert(x.scheduledPenalties[a[0]] == 1 && x.scheduledNeedsOrdinary(a[0]), "direct scheduled return gives one priority game")
         x.results.append(GameResult(teamA: [a[0]], teamB: [b[0]], winner: 0, court: "C1", start: now))
-        assert(x.scheduledPenalties[a[0]] == 1)
-        x.results.append(GameResult(teamA: [a[0]], teamB: [b[0]], winner: 0, court: "C1", start: now))
-        assert(x.scheduledPenalties[a[0]] == 0)
-        x.deleteResult(at: x.results.count - 1); assert(x.scheduledPenalties[a[0]] == 1)
+        assert(x.scheduledPenalties[a[0]] == 0 && !x.scheduledNeedsOrdinary(a[0]), "one ordinary game clears the penalty")
+        x.deleteResult(at: x.results.count - 1); assert(x.scheduledPenalties[a[0]] == 1, "deleting that game restores it")
         var returns = SessionState(players: (0..<12).map { Player(name: "R\($0)") }, courts: [Court(name: "C1", format: .doubles), Court(name: "C2", format: .doubles)])
         returns.hours = 3
         let returnIDs = returns.players.map(\.id)
@@ -4098,10 +4153,13 @@ final class CloudSync {
         }
         seenMatchesReady = true
         if !newCalls.isEmpty {
-            let existing = Set(activeCourtCalls.map(\.id))
-            for call in newCalls where !existing.contains(call.id) {
+            // One card per court: a court started again replaces its older call. Cards in court order.
+            let court = { (c: CourtCallItem) in c.id.split(separator: ":").prefix(2).joined(separator: ":") }
+            for call in newCalls {
+                activeCourtCalls.removeAll { court($0) == court(call) }
                 activeCourtCalls.append(call)
             }
+            activeCourtCalls.sort { $0.courtName.localizedStandardCompare($1.courtName) == .orderedAscending }
             CourtBellPlayer.shared.ring()
         }
     }
