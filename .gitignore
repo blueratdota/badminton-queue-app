@@ -12,6 +12,10 @@ sessions.json
 
 .DS_Store
 
+# Firebase CLI local cache
+.firebase/
+
 # Local club finance and attendance graphics
 /October-*-expense-breakdown.*
 /October-*-player-list.*
+/October-*-billing.*

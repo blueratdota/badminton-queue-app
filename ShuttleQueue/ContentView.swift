@@ -11,12 +11,14 @@ extension Color {
 /// The main menu, where the app opens: create a session, the live sessions, past sessions, and everyone who's played.
 struct HomeView: View {
     @Binding var sessions: [SessionState]
+    var cloud: CloudSync
     @State private var open: UUID?
     @State private var exporting = false
     @State private var importing = false
     @State private var creating = false
     @State private var showAllPlayers = false
     @State private var showHow = false
+    @State private var showCloud = false
     @State private var deleting: SessionState?
 
     private var allPlayersSubtitle: LocalizedStringKey {
@@ -45,8 +47,10 @@ struct HomeView: View {
                                  icon: "person.3", tint: .court) { showAllPlayers = true }
                         }
                         GridRow {
+                            tile(cloud.statusTitle, LocalizedStringKey(cloud.statusDetail),
+                                 icon: !cloud.isConnected ? "icloud" : !cloud.isOnline ? "icloud.slash" : cloud.pendingCount > 0 ? "icloud.and.arrow.up" : "checkmark.icloud",
+                                 tint: cloud.isConnected && !cloud.isOnline ? .orange : .court) { showCloud = true }
                             tile("How the App Works", "The queue, matching and levels", icon: "questionmark", tint: .court) { showHow = true }
-                                .gridCellColumns(2)
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
@@ -96,6 +100,7 @@ struct HomeView: View {
             .sheet(isPresented: $creating) { NewSessionSheet(sessions: $sessions) { open = $0 }.capped() }
             .sheet(isPresented: $showAllPlayers) { AllPlayersSheet(sessions: $sessions).capped() }
             .sheet(isPresented: $showHow) { HowItWorksSheet().capped() }
+            .sheet(isPresented: $showCloud) { CloudSyncSheet(sessions: $sessions, cloud: cloud).capped() }
             .confirmationDialog("Delete \(deleting?.title ?? "this session")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible, presenting: deleting) { d in
                 Button("Delete Session", role: .destructive) { sessions.removeAll { $0.id == d.id } }
@@ -248,8 +253,8 @@ struct NewSessionSheet: View {
                                     .font(.title3)
                                 Text(p.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
                                 Spacer()
-                                SkillDots(skill: p.skill)
-                                LevelLabel(skill: p.skill, alignment: .leading)
+                                SkillDots(level: p.level)
+                                LevelLabel(level: p.level, alignment: .leading)
                             }
                         }
                         .tint(.primary)
@@ -299,6 +304,7 @@ struct NewSessionSheet: View {
         // Locked teammates carry over from the copied session when both partners come along.
         if let src = sessions.first(where: { $0.id == source }) {
             x.queueMatching = src.queueMatching
+            x.wide = src.wide
             let byName = { (n: String) in x.players.first { $0.name.lowercased() == n.lowercased() } }
             for p in src.players {
                 guard let mate = p.lock.flatMap(src.player), let a = byName(p.name), let b = byName(mate.name) else { continue }
@@ -379,6 +385,7 @@ struct SettingsSheet: View {
                     Section {
                         // ponytail: Equal Skill and Balanced Skill pickers hidden for now; the code paths stay.
                         Button("How Matching Works", systemImage: "questionmark.circle") { showHow = true }
+                        Toggle("3 levels to avoid repeats", isOn: Binding(get: { s.wide == true }, set: { s.wide = $0 ? true : nil }))
                     } header: { Text("Queue matching") } footer: { Text(s.matchingHelp) }
                 }
                 Section("Courts") {
@@ -501,7 +508,7 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { SettingsSheet(s: $s, others: others, onEnd: onLeave, onDelete: onDelete).capped() }
         .fullScreenCover(isPresented: $showStandings) { StandingsSheet(s: $s).capped() }
         .sheet(isPresented: $showSessionPlayers) {
-            SessionPlayersSheet(s: $s, past: others) { p, name, skill, pref, paused, present in save(p, name: name, skill: skill, pref: pref, paused: paused, present: present) }.capped()
+            SessionPlayersSheet(s: $s, past: others) { p, name, level, pref, paused, present in save(p, name: name, level: level, pref: pref, paused: paused, present: present) }.capped()
         }
         .sheet(isPresented: $showReturning) { ReturningPlayersSheet(s: $s, past: others).capped() }
         .sheet(isPresented: $showAddPlayer) { AddPlayerSheet(s: $s).capped() }
@@ -515,16 +522,16 @@ struct ContentView: View {
         .sheet(item: $choosing) { c in ManualLineupSheet(s: $s, courtID: c.id).capped() }
         .sheet(item: $editing) { p in
             EditPlayerSheet(player: p, played: s.played(p.id), won: s.wins(p.id),
-                            takenNames: Set(s.players.filter { $0.id != p.id }.map { $0.name.lowercased() })) { name, skill, pref, paused, present in
-                save(p, name: name, skill: skill, pref: pref, paused: paused, present: present)
+                            takenNames: Set(s.players.filter { $0.id != p.id }.map { $0.name.lowercased() })) { name, level, pref, paused, present in
+                save(p, name: name, level: level, pref: pref, paused: paused, present: present)
             }.capped()
         }
     }
 
     /// A rename also applies to this person in the other sessions, so they stay one person in All Players and
     /// "From Earlier Sessions".
-    private func save(_ p: Player, name: String, skill: Double, pref: Preference, paused: Bool, present: Bool) {
-        savePlayer(p, name: name, skill: skill, pref: pref, paused: paused, present: present, s: &s)
+    private func save(_ p: Player, name: String, level: SkillLevel, pref: Preference, paused: Bool, present: Bool) {
+        savePlayer(p, name: name, level: level, pref: pref, paused: paused, present: present, s: &s)
         if p.name.lowercased() != name.lowercased() { onRename(p.name, name) }
     }
 
@@ -721,7 +728,7 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(p.name).font(.body.weight(.semibold))
                                     .fixedSize(horizontal: false, vertical: true)
-                                SkillDots(skill: p.skill, streak: s.streak(p.id))
+                                SkillDots(level: p.level, streak: s.streak(p.id))
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -837,9 +844,9 @@ struct ContentView: View {
 }
 
 /// Saves a player edit in one session.
-func savePlayer(_ p: Player, name: String, skill: Double, pref: Preference, paused: Bool, present: Bool, s: inout SessionState) {
-    s.update(p.id) { if levelOf(skill) != $0.level { $0.levelSet = SessionState.now; $0.levelSnooze = nil } // earlier games don't count towards a level check
-        $0.name = name; $0.skill = skill; $0.pref = pref; $0.paused = paused }
+func savePlayer(_ p: Player, name: String, level: SkillLevel, pref: Preference, paused: Bool, present: Bool, s: inout SessionState) {
+    s.update(p.id) { if level != $0.level { $0.levelSet = SessionState.now; $0.levelSnooze = nil } // earlier games don't count towards a level check
+        $0.name = name; $0.level = level; $0.pref = pref; $0.paused = paused }
     if present { s.arrive(p.id) } else { s.update(p.id) { $0.away = true } }
 }
 
@@ -862,9 +869,7 @@ struct ReplacePlayerSheet: View {
     var body: some View {
         let all = s.replacements(for: target.out.id, on: target.courtID)
         // Best fit: keeps the game even and is close to the replaced player's level. Everyone else, closest level first.
-        // Replacement fit uses saved ratings.
-        let format = s.courts.first { $0.id == target.courtID }?.format ?? .doubles
-        let gap = { (p: Player) in abs(s.matchSkill(p.id, format: format) - s.matchSkill(target.out.id, format: format)) }
+        let gap = { (p: Player) in abs(p.level.rank - target.out.level.rank) }
         let best = all.filter { $0.even && gap($0.player) <= 1 }
         let rest = all.filter { !($0.even && gap($0.player) <= 1) }.sorted { gap($0.player) < gap($1.player) }
         NavigationStack {
@@ -921,8 +926,8 @@ struct ReplacePlayerSheet: View {
                 }
                 Spacer()
                 VStack(spacing: 1) {
-                    SkillDots(skill: p.skill, streak: s.streak(p.id)).padding(.vertical, -4)
-                    LevelLabel(skill: p.skill)
+                    SkillDots(level: p.level, streak: s.streak(p.id)).padding(.vertical, -4)
+                    LevelLabel(level: p.level)
                 }
             }
         }
@@ -935,7 +940,7 @@ struct ReplacePlayerSheet: View {
     }
 }
 
-/// Change a player's name or rating. Ratings still move after every win or loss; this sets where they are now.
+/// Change a player's name or level.
 struct EditPlayerSheet: View {
     let player: Player
     let played: Int
@@ -944,12 +949,12 @@ struct EditPlayerSheet: View {
     var sessionFields = true // false in All Players: name and level only, applied to every session
     var onDelete: (() -> Void)? = nil // All Players: shows Delete Player; the caller confirms
     var check: SessionState.LevelCheck? = nil // All Players: a suggested level change, with Promote / Move down and Not yet
-    var onLevel: ((Double) -> Void)? = nil
+    var onLevel: ((SkillLevel) -> Void)? = nil
     var onSnooze: (() -> Void)? = nil
-    let onSave: (_ name: String, _ skill: Double, _ pref: Preference, _ paused: Bool, _ present: Bool) -> Void
+    let onSave: (_ name: String, _ level: SkillLevel, _ pref: Preference, _ paused: Bool, _ present: Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var skill = 3.4
+    @State private var level: SkillLevel = .highInterm
     @State private var pref = Preference.any
     @State private var paused = false
     @State private var present = true
@@ -966,8 +971,8 @@ struct EditPlayerSheet: View {
                     if duplicate { Text("Another player\(sessionFields ? " in this session" : "") is already called \(trimmed).").foregroundStyle(.red) }
                 }
                 Section {
-                    Picker("Level", selection: Binding(get: { levelOf(skill) }, set: { skill = skillPresets[$0 - 1] })) {
-                        ForEach(1...skillNames.count, id: \.self) { Text(skillNames[$0 - 1]).tag($0) }
+                    Picker("Level", selection: $level) {
+                        ForEach(SkillLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                 } header: {
                     Text("Level")
@@ -1000,8 +1005,8 @@ struct EditPlayerSheet: View {
                             Text("Last \(check.games) games: \(check.wins)–\(check.games - check.wins). Expected about \(Int(check.expected.rounded())) wins. Won \(check.higherWins) of \(check.higherGames) against higher levels.")
                                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
-                        Button("\(check.up ? "Promote" : "Move down") to \(skillNames[check.to - 1])", systemImage: check.up ? "arrow.up.circle" : "arrow.down.circle") {
-                            dismiss(); onLevel?(skillPresets[check.to - 1])
+                        Button("\(check.up ? "Promote" : "Move down") to \(check.to.title)", systemImage: check.up ? "arrow.up.circle" : "arrow.down.circle") {
+                            dismiss(); onLevel?(check.to)
                         }
                         Button("Not yet", systemImage: "clock") { dismiss(); onSnooze?() }
                     } header: {
@@ -1019,11 +1024,11 @@ struct EditPlayerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { onSave(trimmed, skillPresets[levelOf(skill) - 1], pref, paused, present); dismiss() }
+                    Button("Save") { onSave(trimmed, level, pref, paused, present); dismiss() }
                         .disabled(trimmed.isEmpty || duplicate)
                 }
             }
-            .onAppear { name = player.name; skill = player.skill; pref = player.pref; paused = player.paused; present = player.away != true }
+            .onAppear { name = player.name; level = player.level; pref = player.pref; paused = player.paused; present = player.away != true }
         }
     }
 }
@@ -1056,8 +1061,8 @@ struct ReturningPlayersSheet: View {
                                 .font(.title3)
                             Text(p.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
                             Spacer()
-                            SkillDots(skill: p.skill)
-                            LevelLabel(skill: p.skill, alignment: .leading)
+                            SkillDots(level: p.level)
+                            LevelLabel(level: p.level, alignment: .leading)
                         }
                     }
                     .accessibilityAddTraits(picked.contains(p.name) ? .isSelected : [])
@@ -1362,29 +1367,29 @@ struct StandingsSheet: View {
 
 /// The level name under or beside the dots, always as wide as the longest name so dots and names line up from row to row.
 struct LevelLabel: View {
-    let skill: Double
+    let level: SkillLevel
     var alignment: Alignment = .center
 
     var body: some View {
         ZStack(alignment: alignment) {
-            ForEach(skillNames, id: \.self) { Text($0).hidden() }
-            Text(skillNames[levelOf(skill) - 1])
+            ForEach(SkillLevel.allCases, id: \.self) { Text($0.title).hidden() }
+            Text(level.title)
         }
         .font(.caption2).foregroundStyle(.secondary)
     }
 }
 
 struct SkillDots: View {
-    let skill: Double
+    let level: SkillLevel
     var tint: Color = .court
     var streak: Int = 0
 
     static func marker(_ streak: Int) -> String { streak >= 3 ? "🔥" : streak <= -3 ? "🧊" : "" }
 
     var body: some View {
-        let filled = levelOf(skill), marker = Self.marker(streak)
+        let filled = level.rank, marker = Self.marker(streak)
         HStack(spacing: 3) {
-            ForEach(1...skillNames.count, id: \.self) { i in
+            ForEach(1...SkillLevel.allCases.count, id: \.self) { i in
                 Circle().fill(i <= filled ? tint : tint.opacity(0.2)).frame(width: 7, height: 7)
             }
         }
@@ -1469,7 +1474,7 @@ struct CourtDrawing: View {
                 ForEach(players) { p in
                     let label = VStack(spacing: 2) {
                         Text(p.name).font((isPreview ? Font.title : .title2).weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
-                        Text(skillShortNames[p.level - 1] + SkillDots.marker(streak(p.id))).font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+                        SkillDots(level: p.level, tint: .white, streak: streak(p.id)).padding(.vertical, -4)
                     }
                     if let onTap {
                         Button { onTap(p) } label: { label.padding(.horizontal, 8).contentShape(Rectangle()) }
@@ -1490,7 +1495,7 @@ struct CourtDrawing: View {
 }
 
 #Preview {
-    HomeView(sessions: .constant([SessionState()]))
+    HomeView(sessions: .constant([SessionState()]), cloud: CloudSync())
 }
 
 /// One place on the standings podium: a medal-colored badge with the player's initials, then a step that rises into view.
@@ -1743,8 +1748,8 @@ struct AllPlayersSheet: View {
                                 .lineLimit(1)
                         }
                         VStack(spacing: 1) {
-                            SkillDots(skill: r.skill).padding(.vertical, -4)
-                            LevelLabel(skill: r.skill)
+                            SkillDots(level: r.level).padding(.vertical, -4)
+                            LevelLabel(level: r.level)
                         }
                     }
                     .contentShape(Rectangle())
@@ -1774,11 +1779,11 @@ struct AllPlayersSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(item: $editing) { r in
-                EditPlayerSheet(player: Player(name: r.name, skill: r.skill), played: r.played, won: r.won,
+                EditPlayerSheet(player: Player(name: r.name, level: r.level), played: r.played, won: r.won,
                                 takenNames: Set(all.map(\.id)).subtracting([r.id]), sessionFields: false, onDelete: { askDelete(r) }, check: r.check,
-                                onLevel: { SessionState.editEverywhere(name: r.name, to: r.name, skill: $0, in: &sessions) },
-                                onSnooze: { SessionState.snoozeEverywhere(name: r.name, in: &sessions) }) { name, skill, _, _, _ in
-                    SessionState.editEverywhere(name: r.name, to: name, skill: skill, in: &sessions)
+                                onLevel: { SessionState.editEverywhere(name: r.name, to: r.name, level: $0, in: &sessions) },
+                                onSnooze: { SessionState.snoozeEverywhere(name: r.name, in: &sessions) }) { name, level, _, _, _ in
+                    SessionState.editEverywhere(name: r.name, to: name, level: level, in: &sessions)
                 }.capped()
             }
         }
@@ -1788,11 +1793,11 @@ struct AllPlayersSheet: View {
     }
 }
 
-/// Everyone in this session at a glance: where they are, games, what they play and rating. Tap one to edit.
+/// Everyone in this session at a glance: where they are, games, what they play and level. Tap one to edit.
 struct SessionPlayersSheet: View {
     @Binding var s: SessionState
     let past: [SessionState]
-    let onSave: (Player, String, Double, Preference, Bool, Bool) -> Void
+    let onSave: (Player, String, SkillLevel, Preference, Bool, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var editing: Player?
@@ -1827,8 +1832,8 @@ struct SessionPlayersSheet: View {
                                     .font(.caption2.weight(.bold))
                                     .foregroundStyle(p.pref == .singles ? Color.singles : p.pref == .doubles ? Color.doubles : .secondary)
                                 VStack(spacing: 1) {
-                                    SkillDots(skill: p.skill, streak: s.streak(p.id)).padding(.vertical, -4)
-                                    LevelLabel(skill: p.skill)
+                                    SkillDots(level: p.level, streak: s.streak(p.id)).padding(.vertical, -4)
+                                    LevelLabel(level: p.level)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -1891,7 +1896,7 @@ struct LockSheet: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(a.name) & \(b.name)")
-                                Text("\(status(a, b)) · \(skillNames[levelOf((a.skill + b.skill) / 2) - 1]) avg").font(.caption).foregroundStyle(.secondary)
+                                Text("\(status(a, b)) · \(s.averageDisplayLevel([a.id, b.id]).title) avg").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button("Unlock", systemImage: "trash", role: .destructive) { s.setLock(a.id, nil) }
@@ -1996,7 +2001,7 @@ struct AddPlayerSheet: View {
     @Binding var s: SessionState
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var skill = 4 // High interm
+    @State private var level: SkillLevel = .highInterm
     @State private var added: [String] = []
     @FocusState private var focused: Bool
 
@@ -2011,8 +2016,8 @@ struct AddPlayerSheet: View {
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(add)
-                    Picker("Level", selection: $skill) {
-                        ForEach(1...skillNames.count, id: \.self) { Text(skillNames[$0 - 1]) }
+                    Picker("Level", selection: $level) {
+                        ForEach(SkillLevel.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                 } footer: {
                     if duplicate { Text("\(trimmed) is already in this session.").foregroundStyle(.red) }
@@ -2035,7 +2040,7 @@ struct AddPlayerSheet: View {
 
     private func add() {
         guard !trimmed.isEmpty, !duplicate else { return }
-        s.addPlayer(trimmed, skill: skillPresets[skill - 1])
+        s.addPlayer(trimmed, level: level)
         added.append(trimmed)
         name = ""
         focused = true
@@ -2187,11 +2192,13 @@ struct HowItWorksSheet: View {
     static let matching = [
         "Tries four players at the **same or neighbouring levels**, then up to **2 levels** apart.",
         "**Never more than 2 levels apart:** if no such four are free, the court waits. Singles opponents are also within 2 levels.",
-        "Rest and fair game counts come before a close skill match.",
+        "**3 levels to avoid repeats** (Session Settings, off by default): a doubles game may be 3 levels apart with exactly even teams, only when every closer game would repeat a foursome or recent partners.",
+        "Rest and fair game counts come before a close skill match. If the player due next is a game behind, search the full compatible queue.",
+        "**Win streak (🔥, 3 wins in a row):** a player can also be matched **one level up**, counted at that level for the 2-level limit and team balance. One loss ends it.",
     ]
     static let allModes = [
         "Teams aim for averages within about one level; if that's impossible, the fairest split.",
-        "The exact same teams don't face each other twice in a row.",
+        "The exact same teams don't face each other twice in a row. When rest, game counts and balance tie, prefer a different group of four.",
         "Locked teammates stay together, within the 2-level limit. Choose Players and Scheduled Matches override the automatic picks.",
     ]
     static let ratings = [
@@ -2216,5 +2223,239 @@ struct HowItWorksSheet: View {
 
     private func lines(_ items: [String]) -> some View {
         ForEach(items, id: \.self) { Text((try? AttributedString(markdown: $0)) ?? AttributedString($0)) }
+    }
+}
+
+/// Offline-first Club Cloud Sync: create a club or connect as admin using just the club's admin password.
+struct CloudSyncSheet: View {
+    @Binding var sessions: [SessionState]
+    var cloud: CloudSync
+    @Environment(\.dismiss) private var dismiss
+
+    enum SetupMode: String, CaseIterable { case create = "Create Club", connect = "Connect Existing" }
+    @State private var mode: SetupMode = .create
+    @State private var clubName = ""
+    @State private var slugInput = ""
+    @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var busy = false
+    @State private var message: String?
+    @State private var errorMessage: String?
+    @State private var activeClubs: [ClubSummary] = []
+    @State private var loadingClubs = false
+    @State private var confirmDisconnect = false
+    @State private var copiedLink = false
+
+    private var computedSlug: String {
+        FirebaseClubConfig.slugify(slugInput.isEmpty ? clubName : slugInput)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if cloud.isConnected, let clubId = cloud.clubId, let name = cloud.clubName {
+                    Section("Connected Club") {
+                        LabeledContent("Club", value: name)
+                        LabeledContent("Status", value: !cloud.isOnline ? "Offline (queued)" : cloud.isSyncing ? "Syncing…" : cloud.pendingCount > 0 ? "\(cloud.pendingCount) pending" : "Synced")
+                        if let last = cloud.lastSyncedAt {
+                            LabeledContent("Last synced", value: last.formatted(date: .abbreviated, time: .shortened))
+                        }
+                        if cloud.pendingCount > 0 {
+                            LabeledContent("Queued offline changes", value: "\(cloud.pendingCount)")
+                        }
+                    }
+
+                    Section {
+                        LabeledContent("Player link") {
+                            Text(FirebaseClubConfig.clubURL(for: clubId))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Button(copiedLink ? "Copied Player Link" : "Copy Player Link", systemImage: copiedLink ? "checkmark" : "doc.on.doc") {
+                            UIPasteboard.general.string = FirebaseClubConfig.clubURL(for: clubId)
+                            copiedLink = true
+                        }
+                    } footer: {
+                        Text("Players who open this link on their phone can view live courts, Up Next, queue and standings without editing controls.")
+                    }
+
+                    Section {
+                        Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") {
+                            Task {
+                                busy = true; errorMessage = nil; message = nil
+                                await cloud.syncNow(sessions: sessions)
+                                busy = false
+                                if let e = cloud.lastError { errorMessage = e }
+                                else { message = cloud.isOnline ? "All changes synced." : "Offline — changes stay queued and will sync automatically once connected." }
+                            }
+                        }
+                        .disabled(busy || cloud.isSyncing)
+
+                        Button("Push All Local Sessions (\(sessions.count))", systemImage: "icloud.and.arrow.up") {
+                            Task {
+                                busy = true; errorMessage = nil; message = nil
+                                await cloud.pushAllSessions(sessions)
+                                busy = false
+                                if let e = cloud.lastError { errorMessage = e }
+                                else { message = "Uploaded all \(sessions.count) sessions to \(name)." }
+                            }
+                        }
+                        .disabled(busy || cloud.isSyncing || !cloud.isOnline)
+
+                        Button("Pull Sessions from Cloud", systemImage: "icloud.and.arrow.down") {
+                            Task {
+                                busy = true; errorMessage = nil; message = nil
+                                do {
+                                    var updated = sessions
+                                    let count = try await cloud.pullFromCloud(into: &updated)
+                                    sessions = updated
+                                    message = "Pulled \(count) session\(count == 1 ? "" : "s") from \(name)."
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                }
+                                busy = false
+                            }
+                        }
+                        .disabled(busy || cloud.isSyncing || !cloud.isOnline)
+                    } footer: {
+                        Text("You can run the whole club night offline on this iPad. Every change is saved locally and automatically uploaded once the iPad connects to the internet.")
+                    }
+
+                    if let message {
+                        Section { Text(message).foregroundStyle(Color.court) }
+                    }
+                    if let err = errorMessage ?? cloud.lastError {
+                        Section { Text(err).foregroundStyle(.red) }
+                    }
+
+                    Section {
+                        Button("Disconnect Club", systemImage: "icloud.slash", role: .destructive) { confirmDisconnect = true }
+                    } footer: {
+                        Text("Keeps all sessions saved on this iPad and stops syncing with \(name).")
+                    }
+                } else {
+                    Section {
+                        Picker("Setup", selection: $mode) {
+                            ForEach(SetupMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    } footer: {
+                        Text("No account or email needed — just pick a club name and an admin password. Players see live read-only courts at hampashers.web.app.")
+                    }
+
+                    if mode == .create {
+                        Section {
+                            TextField("Club Name (e.g. Hampashers)", text: $clubName)
+                            TextField("URL Name (optional, e.g. hampashers)", text: $slugInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            if !computedSlug.isEmpty {
+                                LabeledContent("Web link") {
+                                    Text("hampashers.web.app/club/\(computedSlug)")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            SecureField("Admin Password (min 6 characters)", text: $password)
+                            SecureField("Confirm Admin Password", text: $confirmPassword)
+                        } header: {
+                            Text("New Club")
+                        } footer: {
+                            Text("Anyone entering as Admin on the web or another iPad uses this password. Players need no password.")
+                        }
+                        Section {
+                            Button {
+                                Task {
+                                    busy = true; errorMessage = nil; message = nil
+                                    do {
+                                        guard password == confirmPassword else {
+                                            throw NSError(domain: "CloudSync", code: 1, userInfo: [NSLocalizedDescriptionKey: "Passwords do not match."])
+                                        }
+                                        try await cloud.createClub(name: clubName, slug: computedSlug, password: password, sessions: sessions)
+                                        message = "Club created and synced!"
+                                        password = ""; confirmPassword = ""
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                    }
+                                    busy = false
+                                }
+                            } label: {
+                                HStack {
+                                    Spacer()
+                                    if busy { ProgressView() } else { Text("Create Club & Upload Sessions").fontWeight(.semibold) }
+                                    Spacer()
+                                }
+                            }
+                            .disabled(busy || clubName.trimmingCharacters(in: .whitespaces).isEmpty || password.count < 6 || password != confirmPassword)
+                        }
+                    } else {
+                        if !activeClubs.isEmpty {
+                            Section("Active Clubs") {
+                                ForEach(activeClubs) { club in
+                                    Button {
+                                        slugInput = club.slug
+                                    } label: {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(club.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                                                Text("hampashers.web.app/club/\(club.slug)").font(.caption).foregroundStyle(.secondary)
+                                            }
+                                            Spacer()
+                                            if slugInput == club.slug {
+                                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.court)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Section("Admin Access") {
+                            TextField("Club URL Name (e.g. hampashers)", text: $slugInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            SecureField("Club Admin Password", text: $password)
+                        }
+                        Section {
+                            Button {
+                                Task {
+                                    busy = true; errorMessage = nil; message = nil
+                                    do {
+                                        try await cloud.connectClub(slug: slugInput, password: password, sessions: sessions)
+                                        password = ""
+                                        message = "Connected! Use Push or Pull below to sync sessions."
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                    }
+                                    busy = false
+                                }
+                            } label: {
+                                HStack {
+                                    Spacer()
+                                    if busy { ProgressView() } else { Text("Connect as Club Admin").fontWeight(.semibold) }
+                                    Spacer()
+                                }
+                            }
+                            .disabled(busy || slugInput.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
+                        }
+                    }
+
+                    if let err = errorMessage {
+                        Section { Text(err).foregroundStyle(.red) }
+                    }
+                }
+            }
+            .navigationTitle("Club Cloud Sync")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .task {
+                guard !cloud.isConnected, cloud.isOnline else { return }
+                loadingClubs = true
+                if let clubs = try? await cloud.fetchActiveClubs() { activeClubs = clubs }
+                loadingClubs = false
+            }
+            .confirmationDialog("Disconnect \(cloud.clubName ?? "this club")?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
+                Button("Disconnect", role: .destructive) { cloud.disconnect() }
+            } message: {
+                Text("Your local sessions stay on this iPad. You can reconnect anytime with the club password.")
+            }
+        }
     }
 }

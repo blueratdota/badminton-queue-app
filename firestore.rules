@@ -1,0 +1,282 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures
+// for the multi-club Shuttle Queue badminton app (Firestore
+// Standard Edition, default database).
+//
+// Security & Privacy Note:
+//   - Both collections below are intentionally public read-only
+//     for the club directory and live badminton queue viewer.
+//   - Neither collection stores PII (no admin emails, passwords,
+//     phone numbers, or personal contact details). Club admin
+//     authentication uses Firebase Auth Email/Password under the
+//     hood, and only the opaque Firebase Auth UID (`adminUid`) is
+//     stored on the club document.
+//
+// Collection: /clubs/{clubId}
+// Document ID: clubId (lowercase slug matching ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$, 3-40 chars)
+// Fields:
+//   - name: string (required, 1..80 chars) - Club display name
+//   - slug: string (required, immutable, must equal clubId) - URL slug
+//   - active: bool (required) - Whether the club is listed as active
+//   - adminUid: string (required, immutable, 1..128 chars, must equal creator's request.auth.uid)
+//   - createdAt: int (required, immutable, > 0) - Creation timestamp in Unix ms
+//   - updatedAt: int (required, > 0) - Last update timestamp in Unix ms
+//   - activeSessionCount: int | null (optional, 0..50) - Count of currently live sessions
+//   - liveSessionTitle: string | null (optional, 0..100 chars) - Title of active live session
+//
+// Collection: /clubs/{clubId}/sessions/{sessionId}
+// Document ID: sessionId (string, 1..100 chars, matches `id` field)
+// Fields:
+//   - id: string (required, immutable, 1..100 chars, must equal sessionId)
+//   - name: string | null (optional, 0..100 chars) - Session name
+//   - date: number (required, > 0) - Session start timestamp
+//   - ended: number | null (optional, >= 0) - Session end timestamp (null while live)
+//   - hours: number | null (optional, 0..24) - Planned session length in hours
+//   - wide: bool | null (optional) - Whether wide skill matching is enabled
+//   - queueMatching: string | null (optional, enum: 'auto' | 'equalSkill' | 'balancedSkill')
+//   - players: list (required, max 200 items) - Session players array
+//   - courts: list (required, max 30 items) - Courts state array
+//   - results: list (required, max 500 items) - Completed game results array
+//   - scheduled: list | null (optional, max 100 items) - Pre-scheduled matches
+//   - scheduleUnlocked: bool | null (optional) - Whether scheduled queue is unlocked
+//   - scheduledActive: string | null (optional, 0..100 chars) - Active schedule identifier
+//   - tournament: map | null (optional, max 50 top-level keys) - Optional tournament state
+//   - updatedAt: number (required, > 0) - Last update timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user matches the given UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user is the admin of the existing club document
+    function isClubDocAdmin() {
+      return isOwner(resource.data.adminUid);
+    }
+
+    // Check if the authenticated user is the admin of the parent club document
+    // (also guards against orphaned subcollection writes via exists())
+    function isClubAdmin(clubId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/clubs/$(clubId)) &&
+             get(/databases/$(database)/documents/clubs/$(clubId)).data.adminUid == request.auth.uid;
+    }
+
+    // Verify incoming document contains only allowed keys
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Verify incoming document contains all required keys
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Ensure specified immutable fields are neither modified nor removed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate lowercase club slug format (3-40 chars, starts/ends with alphanumeric)
+    function isValidClubSlug(slug) {
+      return slug is string &&
+             slug.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$');
+    }
+
+    // Validate a non-null string within length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen;
+    }
+
+    // Validate a list and enforce maximum item count
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    // Validate an optional nullable string field with maximum length
+    function isValidNullableOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate an optional nullable integer field within inclusive bounds
+    function isValidNullableOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Validate an optional nullable numeric field within inclusive bounds
+    function isValidNullableOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // Validate an optional nullable boolean field
+    function isValidNullableOptionalBool(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is bool;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidClub(data, clubId) {
+      return hasOnlyAllowedFields([
+               'name',
+               'slug',
+               'active',
+               'adminUid',
+               'createdAt',
+               'updatedAt',
+               'activeSessionCount',
+               'liveSessionTitle'
+             ]) &&
+             hasRequiredFields([
+               'name',
+               'slug',
+               'active',
+               'adminUid',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             isValidClubSlug(clubId) &&
+             isValidString(data.name, 1, 80) &&
+             data.slug is string &&
+             data.slug == clubId &&
+             data.active is bool &&
+             isValidString(data.adminUid, 1, 128) &&
+             data.createdAt is int &&
+             data.createdAt > 0 &&
+             data.updatedAt is int &&
+             data.updatedAt > 0 &&
+             isValidNullableOptionalInt(data, 'activeSessionCount', 0, 50) &&
+             isValidNullableOptionalString(data, 'liveSessionTitle', 100);
+    }
+
+    function isValidSession(data, sessionId) {
+      return hasOnlyAllowedFields([
+               'id',
+               'name',
+               'date',
+               'ended',
+               'hours',
+               'wide',
+               'queueMatching',
+               'players',
+               'courts',
+               'results',
+               'scheduled',
+               'scheduleUnlocked',
+               'scheduledActive',
+               'tournament',
+               'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'id',
+               'date',
+               'players',
+               'courts',
+               'results',
+               'updatedAt'
+             ]) &&
+             isValidString(data.id, 1, 100) &&
+             data.id == sessionId &&
+             data.date is number &&
+             data.date > 0 &&
+             data.updatedAt is number &&
+             data.updatedAt > 0 &&
+             isValidList(data.players, 200) &&
+             isValidList(data.courts, 30) &&
+             isValidList(data.results, 500) &&
+             isValidNullableOptionalString(data, 'name', 100) &&
+             (!('ended' in data) ||
+              data.ended == null ||
+              (data.ended is number && data.ended >= 0)) &&
+             isValidNullableOptionalNumber(data, 'hours', 0, 24) &&
+             isValidNullableOptionalBool(data, 'wide') &&
+             (!('queueMatching' in data) ||
+              data.queueMatching == null ||
+              (data.queueMatching is string &&
+               data.queueMatching in ['auto', 'equalSkill', 'balancedSkill'])) &&
+             (!('scheduled' in data) ||
+              data.scheduled == null ||
+              isValidList(data.scheduled, 100)) &&
+             isValidNullableOptionalBool(data, 'scheduleUnlocked') &&
+             isValidNullableOptionalString(data, 'scheduledActive', 100) &&
+             (!('tournament' in data) ||
+              data.tournament == null ||
+              (data.tournament is map && data.tournament.size() <= 50));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /clubs/{clubId} {
+      // Public club directory (no PII stored in club documents)
+      allow read: if true;
+
+      // Any authenticated club admin account may claim a new club slug
+      allow create: if isAuthenticated() &&
+                       isValidClub(request.resource.data, clubId) &&
+                       isOwner(request.resource.data.adminUid);
+
+      // Only the owning club admin may update, with full schema validation
+      // and immutable ownership/identity/creation metadata
+      allow update: if isClubDocAdmin() &&
+                       isValidClub(request.resource.data, clubId) &&
+                       areImmutableFieldsUnchanged(['adminUid', 'slug', 'createdAt']);
+
+      // Only the owning club admin may delete the club document
+      allow delete: if isClubDocAdmin();
+
+      match /sessions/{sessionId} {
+        // Public live/past session viewer for players
+        allow read: if true;
+
+        // Only the parent club's admin may create sessions
+        allow create: if isClubAdmin(clubId) &&
+                         isValidSession(request.resource.data, sessionId);
+
+        // Only the parent club's admin may update sessions, with full
+        // schema validation and immutable session ID
+        allow update: if isClubAdmin(clubId) &&
+                         isValidSession(request.resource.data, sessionId) &&
+                         areImmutableFieldsUnchanged(['id']);
+
+        // Only the parent club's admin may delete sessions
+        allow delete: if isClubAdmin(clubId);
+      }
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

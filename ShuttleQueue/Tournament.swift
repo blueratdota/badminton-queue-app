@@ -181,7 +181,7 @@ extension SessionState {
         var out = players.filter { $0.paused || $0.away == true } // sitting out or not here
         let active = players.filter { !$0.paused && $0.away != true }
         guard format == .doubles else { return (active.map { [$0.id] }, out) }
-        var sorted = active.sorted { $0.skill > $1.skill }
+        var sorted = active.sorted { $0.level > $1.level }
         if sorted.count % 2 == 1 { out.append(sorted.remove(at: sorted.count / 2)) }
         return ((0..<sorted.count / 2).map { [sorted[$0].id, sorted[sorted.count - 1 - $0].id] }, out)
     }
@@ -216,8 +216,8 @@ extension SessionState {
 
     mutating func recordTournament(_ id: Int, winner: Int) {
         guard let t = tournament else { return }
-        let ratings = t.entrants.map { averageSkill($0) }
-        tournament?.record(id, winner: winner) { ratings[$0] }
+        let ranks = t.entrants.map { averageLevelRank($0) }
+        tournament?.record(id, winner: winner) { ranks[$0] }
     }
 }
 
@@ -237,7 +237,7 @@ struct TournamentSections: View {
             }
 
             let rr = t.roundRobin
-            let table = t.table { s.averageSkill(t.entrants[$0]) }
+            let table = t.table { s.averageLevelRank(t.entrants[$0]) }
             Section {
                 ForEach(Array(table.enumerated()), id: \.element.entrant) { place, row in
                     HStack {
@@ -345,7 +345,7 @@ struct TournamentSetup: View {
                         HStack {
                             Text(s.players(ids).map(\.name).joined(separator: " & ")).font(.body.weight(.semibold))
                             Spacer()
-                            SkillDots(skill: s.averageSkill(ids))
+                            SkillDots(level: s.averageDisplayLevel(ids))
                         }
                     }
                 } header: {

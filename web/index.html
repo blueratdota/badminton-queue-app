@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Shuttle Queue</title>
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="app-icon.png">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/app-icon.png">
 <style>
 /* Layout: the iPad app's split view. Courts grid on the left, a 320px inset-grouped queue column on the right; stacks below 820px. */
 :root{
@@ -341,47 +341,161 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rise .block,.rise .pod{animation:none}}
 
-/* Courtside dashboard: mini portrait keeps a readable queue; phones switch panels. */
-.bar{background:var(--card);border-bottom:1px solid var(--sep);padding:14px 18px}
-.bar h1{min-width:0;flex:1 1 160px;white-space:normal;overflow-wrap:anywhere;font-size:22px}
+/* Courtside dashboard: tuned for desktop, iPad mini (portrait & landscape), and mobile phones. */
+.bar{background:var(--card);border-bottom:1px solid var(--sep);padding:12px 16px;gap:8px 12px}
+.bar h1{min-width:0;flex:1 1 140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px}
+.bar h1.big{white-space:normal;overflow-wrap:break-word}
 .glass{border-radius:12px;box-shadow:none;background:var(--fill)}
-.tb,.btn,.iconbtn{min-height:44px}.iconbtn{min-width:44px}.btn{border-radius:10px}
-.main{grid-template-columns:minmax(0,1fr) 280px}
-.courts{padding:18px;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
-.side{padding:18px 12px;background:var(--card)}
+.tb,.btn,.iconbtn{min-height:40px}.iconbtn{min-width:40px}.btn{border-radius:10px}
+.main{grid-template-columns:minmax(0,1fr) 300px}
+.courts{padding:16px;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+.side{padding:14px 12px 24px;background:var(--card)}
 .side .group{background:var(--bg);border-radius:12px}
-.ccard{border:1px solid var(--sep);padding-block:14px;gap:14px}
+.ccard{border:1px solid var(--sep);padding-block:12px;gap:12px}
 .ccard.live{box-shadow:none;border-color:color-mix(in srgb,var(--red) 45%,var(--sep))}
-.chead{flex-wrap:wrap;gap:8px}.chead h2{font-size:18px}.chead .fmtseg{margin-left:auto}
-.court-status{font-size:12px;font-weight:600;border-radius:7px;padding:5px 8px;background:var(--fill);color:var(--label2)}
+.chead{flex-wrap:nowrap;gap:6px;padding-inline:14px}
+.chead h2{font-size:17px;flex:none;white-space:nowrap}
+.chead .sp{display:none}
+.chead .fmtseg,.chead .ro-fmt{margin-left:auto;flex:none}
+.chead .fmtseg{flex:0 0 76px;width:76px}
+.chead .fmtseg button{min-height:32px;padding:4px 0}
+.chead .iconbtn{min-width:34px;min-height:34px;padding:4px;flex:none}
+.court-status{font-size:11px;font-weight:600;border-radius:7px;padding:4px 7px;background:var(--fill);color:var(--label2);white-space:nowrap;flex:none}
 .court-status.ready{background:var(--tint);color:var(--accent-ink)}
 .court-status.playing{background:color-mix(in srgb,var(--red) 12%,var(--card));color:var(--red)}
 .court.playing{--court:var(--court-live);background:var(--court)}
-.court.preview .half{opacity:1}.cp,.court:not(.preview) .cp{font-size:22px}
-.cp .nm{white-space:normal;overflow-wrap:anywhere;text-align:center}
-.cfoot{flex-wrap:wrap;gap:8px}.cfoot>.muted{flex:1 1 100px}.cfoot>.btn:last-child{margin-left:auto}
-.vs{color:var(--label2);font-weight:500}.qrow{gap:8px}.qmain{min-height:44px}.who b{white-space:normal;overflow-wrap:anywhere}.who small{white-space:normal;font-size:13px}.pos{min-width:20px}
-.dashboard-tabs{display:none;margin:12px 16px}.dashboard-tabs button{min-height:44px}
-@media(min-width:701px){.main{min-height:0}}
-@media(max-width:700px){
-  .bar{gap:8px}.bar h1{flex:1 1 180px;font-size:20px}.tools{width:100%;flex-wrap:nowrap}.tools .glass{flex:0 0 auto}.tools .btn.big{flex:1;padding-inline:10px;font-size:15px}
-  .dashboard-tabs:not([hidden]){display:flex}.main{display:block}.courts,.side{overflow:visible}.side{border-left:0}
+.court.preview .half{opacity:1}.cp,.court:not(.preview) .cp{font-size:21px}
+.cp .nm{white-space:normal;overflow-wrap:break-word;word-break:normal;text-align:center}
+.cfoot{flex-wrap:nowrap;gap:8px;padding-inline:14px;min-height:40px}
+.cfoot>.muted{flex:1 1 80px;min-width:0;font-size:14px}
+.cfoot>.btn:last-child{margin-left:auto}
+.vs{color:var(--label2);font-weight:500}
+.qrow{gap:8px}.qmain{min-height:40px;min-width:0}
+.who{min-width:0}
+.who b{white-space:normal;overflow-wrap:break-word;word-break:normal}
+.who small{white-space:normal;font-size:13px}
+.pos{min-width:20px}
+.away-row{align-items:center;gap:10px}
+.away-row .who{gap:3px}
+.away-dots{display:inline-flex;align-items:center}
+.away-dots .dots{padding-inline:0;padding-right:16px;height:12px}
+.away-dots .dots i{width:6px;height:6px}
+.away-btn{flex:none;min-height:36px;padding:6px 14px;font-size:14px}
+.brand-logo{display:block;width:100%;height:165px;object-fit:contain;margin-bottom:20px}
+.dashboard-tabs{display:none;margin:10px 12px 2px}.dashboard-tabs button{min-height:40px;font-size:15px}
+
+/* iPad mini portrait (721px - 959px): balanced split view */
+@media(min-width:721px) and (max-width:959px){
+  .main{grid-template-columns:minmax(0,1fr) 264px;min-height:0}
+  .courts{padding:14px;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .side{padding:12px 10px 24px}
+  .bar{padding:10px 14px}
+  .brand-logo{height:135px;margin-bottom:16px}
+}
+@media(min-width:960px){.main{min-height:0}}
+
+/* Mobile phones (<= 720px): single-column Courts / Queue tabs & compact touch UI */
+@media(max-width:720px){
+  html,body,.app{height:auto;min-height:100%}
+  .bar{padding:10px 12px;gap:8px}
+  .bar .back{width:38px;height:38px;min-height:38px}
+  .bar h1{flex:1 1 120px;font-size:19px}
+  .bar h1.big{font-size:26px;padding-top:2px}
+  .role-bar{gap:6px}
+  .tools{width:100%;flex-wrap:nowrap;gap:8px}
+  .tools .glass{flex:0 0 auto;padding:2px 4px}
+  .tools .tb{width:40px;height:36px;min-height:36px}
+  .tools .btn.big{flex:1;justify-content:center;padding:8px 12px;min-height:40px;font-size:15px}
+  .dashboard-tabs:not([hidden]){display:flex}
+  .main{display:block}
+  .courts,.side{overflow:visible}
+  .courts{padding:10px 12px 24px;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .side{border-left:0;padding:10px 12px 28px;background:var(--bg)}
+  .side .group{background:var(--card)}
   .main[data-tab="courts"] .side,.main[data-tab="queue"] .courts{display:none}
   .side>.projected{order:2}
-  .cp,.court:not(.preview) .cp{font-size:22px}
+  .home{padding:8px 12px 28px;gap:12px}
+  .brand-logo{height:108px;margin-bottom:8px}
+  .tiles{gap:10px;grid-template-columns:minmax(0,1fr)}
+  .tile{min-height:76px;padding:14px;gap:12px;border-radius:15px}
+  .tile .ti{width:44px;height:44px}.tile .ti .ic{width:22px;height:22px}
+  .tile b{font-size:17px}.tile small{font-size:13px}
+  .tile.hero{min-height:88px;padding:16px}
+  .tile.hero .ti{width:50px;height:50px}
+  .tile.hero b{font-size:21px}
+  .lmain{min-height:96px;padding:16px 50px 16px 16px}
+  .lmain b{font-size:20px}
+  .club-card{padding:15px;border-radius:15px}
+  .club-card b{font-size:18px}
+  .home-h{font-size:19px;margin-top:4px}
+  .field,.search,.row-cell select,textarea{font-size:16px}
+  .shade:not(.full){padding:0;place-items:end stretch}
+  .sheet:not(.full){width:100%;max-height:90dvh;border-radius:18px 18px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:560px){
+  .court{aspect-ratio:1.78/1}
+  .cp,.court:not(.preview) .cp{font-size:17px;padding:2px 4px}
+  .court:not(.preview) .cp{font-size:16px}
+  .half{gap:6px;padding:6px}
+  .court .dots{padding-inline:14px;gap:2.5px}
+  .court .dots i{width:6px;height:6px}
+  .cfoot{padding-inline:12px;min-height:38px}
+  .cfoot>.btn{min-height:36px;padding:6px 12px;font-size:14px}
+  .srow{gap:8px}
+  .stats{grid-template-columns:repeat(4,minmax(32px,auto));gap:0 8px}
+  .stat strong{font-size:15px}
+  .badge{width:46px;height:46px;font-size:17px}
+  .p1 .badge{width:56px;height:56px;font-size:21px}
+  .pod b{font-size:14px}
+  .p1 .block{height:104px;font-size:40px}.p2 .block{height:78px;font-size:32px}.p3 .block{height:60px;font-size:32px}
 }
 @media(max-width:360px){.tools{flex-wrap:wrap}.tools .btn.big{flex-basis:100%}}
+
+/* Multi-club directory & role badges */
+.role-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--fill);color:var(--label2);white-space:nowrap}
+.role-pill.player{background:var(--tint);color:var(--accent-ink)}
+.role-pill.admin{background:color-mix(in srgb,#34c759 16%,transparent);color:#248a3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .role-pill.admin{color:#30d158}}
+:root[data-theme="dark"] .role-pill.admin{color:#30d158}
+.live-dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:none;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.btn.small-btn{min-height:34px;padding:5px 11px;font-size:13px;border-radius:99px}
+.club-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--sep);border-radius:18px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
+@media (hover:hover){.club-card:hover{border-color:var(--accent);transform:translateY(-1px)}}
+.club-card.has-live{border-color:color-mix(in srgb,var(--accent) 45%,var(--sep))}
+.club-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.club-card b{font-size:20px;font-weight:700;overflow-wrap:break-word}
+.club-card small{font-size:14px;color:var(--label2)}
+.club-live-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--tint);color:var(--accent-ink);white-space:nowrap;flex:none}
+.club-idle-badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--fill);color:var(--label2);white-space:nowrap;flex:none}
+.choice-btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer}
+.choice-btn.primary{background:linear-gradient(var(--court),var(--court-deep));color:#fff}
+.choice-btn.primary small{color:rgba(255,255,255,.85)}
+.choice-btn .ti{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.choice-btn:not(.primary) .ti{background:var(--tint);color:var(--accent-ink)}
+.choice-btn .tt{flex:1;display:flex;flex-direction:column;gap:2px}
+.choice-btn b{font-size:18px;font-weight:700}
+.choice-btn small{font-size:13px;color:var(--label2)}
+.qmain.ro{cursor:default}
+.toast-note{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,20px));left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:99px;background:var(--court-deep);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--shadow);white-space:nowrap}
 </style>
 
 <div class="app">
   <header class="bar">
-    <button class="tb glass back" data-icon="back" data-act="home" id="backBtn" aria-label="Menu" title="Menu" hidden></button>
+    <button class="tb glass back" data-icon="back" data-act="backNav" id="backBtn" aria-label="Back" title="Back" hidden></button>
     <h1 id="title">Shuttle Queue</h1>
+    <div class="role-bar" id="roleBar" hidden></div>
     <div class="tools" id="tools" hidden>
-      <div class="glass" role="toolbar" aria-label="Session tools">
+      <div class="glass" role="toolbar" aria-label="Session tools" id="adminTools">
         <button class="tb" data-icon="gear" data-act="open" data-modal="settings" aria-label="Settings" title="Settings"></button>
         <button class="tb" data-icon="userPlus" data-act="menu" data-menu="add" aria-label="Players" title="Players"></button>
         <button class="tb" data-icon="trophy" data-act="open" data-modal="results" aria-label="Standings" title="Standings"></button>
+      </div>
+      <div class="glass" role="toolbar" aria-label="Player view tools" id="playerTools" hidden>
+        <button class="tb" data-icon="trophy" data-act="open" data-modal="results" aria-label="Standings" title="Standings"></button>
+        <button class="tb" data-icon="users" data-act="open" data-modal="sessionPlayers" aria-label="Session Players" title="Session Players"></button>
+        <button class="tb" data-icon="help" data-act="open" data-modal="howItWorks" aria-label="How the App Works" title="How the App Works"></button>
       </div>
       <button class="btn prominent big" data-act="fillAll" id="fillAll">Start Ready Courts</button>
     </div>
@@ -395,7 +509,9 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 </div>
 <div id="modal"></div>
 <div id="menu"></div>
+<div id="toast"></div>
 
+<script type="module" src="/cloud.js"></script>
 <script>
 // ---------- constants & helpers ----------
 const NEED = { singles: 2, doubles: 4 };
@@ -410,6 +526,46 @@ const FAIR = 0.75;   // doubles teams' averages within 0.75 of a level count as 
 const SIMILAR = 1.0; // doubles "similar skill": all four within 1 level
 const WIDER = 1.6;   // 2 levels: tried when every similar group would repeat recent partners or opponents, or call someone straight back
 const MAX_SPREAD = 1.6; // ponytail: Auto never builds a game more than 2 levels wide (doubles or singles); the court waits instead
+// "3 levels to avoid repeats" (S.wide): a doubles game may be 3 levels wide, with exactly even teams, when every game within 2 levels
+// would repeat a foursome or a recent partnership (or none can be made). ponytail: one retry of the whole pick, not a search stage.
+const WIDE_SPREAD = 2.4;
+let wideOn = false; // scoped to the wide retry of one automatic pick, like lockCtx
+const evenTeams = sk => { const t=[...sk].sort((a,b)=>b-a); return Math.min(Math.abs(t[0]+t[3]-t[1]-t[2]),Math.abs(t[0]+t[2]-t[1]-t[3]),Math.abs(t[0]+t[1]-t[2]-t[3]))<1e-9; };
+// Win streak: a player on STREAK+ wins in a row can also be matched one level up, while still matching at their own level. Each
+// four takes, for its hot players, whichever level gives the narrowest group (ties: own level); team balance uses it.
+// ponytail: doubles only; singles and locked-team searches stay at own level.
+let hotCtx = new Set(); // scoped to one automatic pick, like lockCtx
+const upLevel = p => hotCtx.has(p.id) ? PRESETS[Math.min(level(p.skill), PRESETS.length - 1)] : p.skill;
+function resolveUp(four) {
+  if (!hotCtx.size) return four;
+  const ups = four.map((p, i) => i).filter(i => upLevel(four[i]) > four[i].skill + 1e-9);
+  if (!ups.length) return four;
+  const bits = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; };
+  const masks = Array.from({ length: 1 << ups.length }, (_, m) => m).sort((x, y) => bits(x) - bits(y) || x - y); // fewest ups first: ties keep own levels
+  let best = four, bestRange = Infinity;
+  for (const m of masks) {
+    const f = four.map((p, i) => { const b = ups.indexOf(i); return b >= 0 && m & (1 << b) ? { ...p, skill: upLevel(p) } : p; });
+    const s = f.map(p => p.skill), range = Math.max(...s) - Math.min(...s);
+    if (range < bestRange - 1e-9) { best = f; bestRange = range; }
+  }
+  return best;
+}
+/** Players on a win streak of STREAK+ (Auto only): matchable one level up. */
+function hotPlayers() {
+  if (matchingMode() !== 'auto') return new Set();
+  const run = {}, done = new Set(), g = counted();
+  for (let k = g.length - 1; k >= 0; k--) { const r = g[k];
+    [...r.a, ...r.b].forEach((id, i) => { if (done.has(id)) return; if ((i < r.a.length) === (r.winner === 0)) run[id] = (run[id] || 0) + 1; else done.add(id); }); }
+  return new Set(Object.keys(run).filter(id => run[id] >= STREAK));
+}
+/** A lineup's matching levels, with any hot player resolved as matching would (doubles only). */
+function resolvedLevels(ids) {
+  const four = ids.map(P).filter(Boolean).map(p => ({ ...p, skill: matchSkill(p.id) }));
+  if (four.length !== 4) return four.map(p => p.skill);
+  const old = hotCtx; hotCtx = hotPlayers();
+  try { return resolveUp(four).map(p => p.skill); } finally { hotCtx = old; }
+}
+const levelsAllowed = (sk, on=wideOn) => { const r=Math.max(...sk)-Math.min(...sk); return r<=MAX_SPREAD+1e-9 || on&&sk.length===4&&r<=WIDE_SPREAD+1e-9&&evenTeams(sk); };
 const REPEAT_LIMIT = 1; // ponytail: any partnership repeated from the last 3 games, even after the best balanced shuffle
 // Nobody should wait longer than 30 minutes. Anyone who has waited 20 (a court still has to free up) plays in the next game,
 // which may stretch to OVERDUE_SPREAD levels with balanced teams at worst. ponytail: 20 chosen by simulation, like the iPad app.
@@ -656,13 +812,13 @@ function recallLimit(line,games,justOff) {
     first, then fewest repeats, then (bySpread) nearest ratings, then whoever has waited longest. Splits come back least repetitive first.
  */
 // ponytail: searches up to 12 candidates (165 groups), like the iPad app
-function bestFour(q, pool, recent, justOff, { bySpread = false, must = 1, games = {}, heavyFirst = false, allowed }) {
+function bestFour(q, pool, recent, justOff, { bySpread = false, must = 1, games = {}, heavyFirst = false, fours = new Set(), allowed }) {
   if (pool.length < 3) return null;
   let best = null;
   const lk = lockCtx ? lockCtx.locks.filter(l => q.some(p => p.id === l.x) && q.some(p => p.id === l.y)) : [];
   const idsOf = t => t.map(p => p.id), limits=recallLimits(q,games,justOff);
   for (let k = 2; k < pool.length; k++) for (let j = 1; j < k; j++) for (let i = 0; i < j; i++) {
-    const picked = [pool[i], pool[j], pool[k]], four = [q[0], ...picked.map(x => q[x])];
+    const picked = [pool[i], pool[j], pool[k]], four = resolveUp([q[0], ...picked.map(x => q[x])]);
     let ok = true;
     for (let m = 1; m < must; m++) if (!picked.includes(m)) { ok = false; break; }
     if (!ok || !allowed(four) || (lk.length && !lockMembers(idsOf(four), lk))) continue;
@@ -672,7 +828,7 @@ function bestFour(q, pool, recent, justOff, { bySpread = false, must = 1, games 
     if(four.some(p=>justOff.has(p.id)&&(games[p.id]||0)>limits[p.id])) continue;
     const splits=fair.map((sp,o)=>({sp,o,r:repeats(sp.a,sp.b,recent)})).sort((x,y)=>x.r-y.r||Math.abs(sum(x.sp.a)-sum(x.sp.b))-Math.abs(sum(y.sp.a)-sum(y.sp.b))||x.o-y.o);
     const sk=four.map(p=>p.skill),range=Math.max(...sk)-Math.min(...sk),rep=splits[0].r;
-    const key=[four.filter(p=>justOff.has(p.id)).length,...(bySpread?[Math.round(range*4)]:[]),picked.reduce((a,i)=>a+(games[q[i].id]||0),0),rep,...(bySpread?[Math.round(range*100)]:[]),pool[k],picked.reduce((a,b)=>a+b,0)];
+    const key=[four.filter(p=>justOff.has(p.id)).length,...(bySpread?[Math.round(range*4)]:[]),picked.reduce((a,i)=>a+(games[q[i].id]||0),0),rep,...(bySpread?[Math.round(range*100)]:[]),fours.size?Math.round(Math.abs(sum(splits[0].sp.a)-sum(splits[0].sp.b))*100):0,fours.has(four.map(p=>p.id).sort().join(','))?1:0,pool[k],picked.reduce((a,b)=>a+b,0)];
     if (!best || cmp(key, best.key) < 0) best = { key, pen: rep, splits: splits.map(x => x.sp) };
   }
   return best && { splits: best.splits, penalty: best.pen, justOff: best.key[0] };
@@ -681,7 +837,7 @@ function bestFour(q, pool, recent, justOff, { bySpread = false, must = 1, games 
     that repeat recent partners and opponents least. If that would call someone straight back on court or repeat too much, a wider
     range, then balanced teams from the nearest ratings. `choice` is the shuffle count, cycling through that group's fair splits. */
 /** `accept`: an extra test every four must pass. */
-function pickDoubles(q, choice = 0, { recent = {}, must = 1, justOff = new Set(), accept = () => true, capSpread = null, games = {}, balancedOnly = false, searchLimit = 12 } = {}) {
+function pickDoubles(q, choice = 0, { recent = {}, must = 1, justOff = new Set(), accept = () => true, capSpread = null, games = {}, balancedOnly = false, searchLimit = 12, fours = new Set() } = {}) {
   if (q.length < 4) return null;
   const head = q[0];
   // How far a pick falls short: players straight off court first (rest beats skill match), then repeats past the limit.
@@ -690,8 +846,8 @@ function pickDoubles(q, choice = 0, { recent = {}, must = 1, justOff = new Set()
   const reason = (from, to) => (from?.justOff ?? 0) > to.justOff ? (to.justOff ? 'so fewer go straight back' : 'so nobody goes straight back') : from && shortfall(from)[1] > shortfall(to)[1] ? 'for fresh opponents' : 'for balanced teams';
   const similarGroup = spread => {
     const near = [...new Set([...Array.from({ length: must - 1 }, (_, i) => i + 1),
-      ...q.map((_, i) => i).slice(1).filter(i => Math.abs(q[i].skill - head.skill) <= spread + 1e-9).slice(0, searchLimit)])].sort((a, b) => a - b);
-    return bestFour(q, near, recent, justOff, { must, games, allowed: four => { const s = four.map(p => p.skill); const t = fairSplits(four)[0]; return Math.max(...s) - Math.min(...s) <= spread + 1e-9 && Math.abs(sum(t.a) - sum(t.b)) / 2 <= FAIR + 1e-9 && accept(four); } });
+      ...q.map((_, i) => i).slice(1).filter(i => Math.max(q[i].skill - upLevel(head), head.skill - upLevel(q[i])) <= spread + 1e-9).slice(0, searchLimit)])].sort((a, b) => a - b);
+    return bestFour(q, near, recent, justOff, { must, games, fours, allowed: four => { const s = four.map(p => p.skill); const t = fairSplits(four)[0]; return Math.max(...s) - Math.min(...s) <= spread + 1e-9 && Math.abs(sum(t.a) - sum(t.b)) / 2 <= FAIR + 1e-9 && accept(four); } });
   };
   // balancedOnly (too few players for similar groups): straight to even teams, in queue order, no rating-range preference.
   let best = balancedOnly ? null : similarGroup(matchingRange()), note = null;
@@ -701,7 +857,7 @@ function pickDoubles(q, choice = 0, { recent = {}, must = 1, justOff = new Set()
   }
   if (!fine(best)) {
     // Balanced teams from the nearest ratings; an overdue game (capSpread) stays within that many levels unless nothing else is free.
-    const balanced = cap => bestFour(q, q.map((_, i) => i).slice(1, searchLimit), recent, justOff, { bySpread: !balancedOnly, heavyFirst: balancedOnly, must, games,
+    const balanced = cap => bestFour(q, q.map((_, i) => i).slice(1, searchLimit), recent, justOff, { bySpread: !balancedOnly, heavyFirst: balancedOnly, must, games, fours,
       allowed: four => { const t = fairSplits(four)[0], sk = four.map(p => p.skill);
         return Math.abs(sum(t.a) - sum(t.b)) / 2 <= FAIR && accept(four) && (cap == null || Math.max(...sk) - Math.min(...sk) <= cap + 1e-9); } });
     const b = balanced(capSpread) || (!best && capSpread != null ? balanced(null) : null);
@@ -711,7 +867,7 @@ function pickDoubles(q, choice = 0, { recent = {}, must = 1, justOff = new Set()
   if(!splits){
     const limits=recallLimits(q,games,justOff),pool=q.slice(0,searchLimit);
     outer: for(let k=3;k<pool.length;k++)for(let j=2;j<k;j++)for(let i=1;i<j;i++){
-      const four=[pool[0],pool[i],pool[j],pool[k]];
+      const four=resolveUp([pool[0],pool[i],pool[j],pool[k]]);
       if(!accept(four)||four.some(p=>justOff.has(p.id)&&(games[p.id]||0)>limits[p.id]))continue;
       const legal=lastResortSplits(four);if(legal.length){splits=legal;break outer;}
     }
@@ -752,8 +908,8 @@ const lastOffCourt = () => { const r = counted().at(-1); return new Set(r ? [...
 const activePlayers = () => S.players.filter(p => !p.paused && !p.away).length; // sitting out and not here don't count
 /** All courts doubles and fewer than 6.25 players per court here: balanced teams instead of similar-skill groups. */
 const matchingMode = () => S.queueMatching || 'auto';
-const matchingHelp = () => ({auto:'Similar levels first: same or neighbouring level, then 2 levels apart. Never wider than 2 levels; the court waits instead.',equalSkill:`Doubles players rated 4.0 and up play only each other; everyone under 4.0 plays balanced games among themselves. If either group has fewer than 4 active doubles players, everyone plays balanced games together. ${splitTiers()?'Groups are split now.':'Groups are together now (one has fewer than 4 players).'} Singles stay within 1.0. Matching uses saved ratings; streaks are display-only.`,balancedSkill:'Players due next play with balanced teams, allowing mixed skill levels.'})[matchingMode()];
-const waitingMessage = (format='doubles') => matchingMode()==='auto' ? 'Waiting for players within 2 levels of each other' : matchingMode()==='equalSkill' ? (format==='doubles' ? 'Waiting for 4 players from the same group (4.0+ or under 4.0)' : `Waiting for a legal group within ${matchingRange(format).toFixed(1)} rating points`) : 'Waiting for available players';
+const matchingHelp = () => ({auto:'Similar levels first: same or neighbouring level, then 2 levels apart. '+(S.wide?'3 levels apart only with exactly even teams, when every closer game would repeat a foursome or recent partners.':'Never wider than 2 levels; the court waits instead.'),equalSkill:`Doubles players rated 4.0 and up play only each other; everyone under 4.0 plays balanced games among themselves. If either group has fewer than 4 active doubles players, everyone plays balanced games together. ${splitTiers()?'Groups are split now.':'Groups are together now (one has fewer than 4 players).'} Singles stay within 1.0. Matching uses saved ratings; streaks are display-only.`,balancedSkill:'Players due next play with balanced teams, allowing mixed skill levels.'})[matchingMode()];
+const waitingMessage = (format='doubles') => matchingMode()==='auto' ? `Waiting for players within ${S.wide?3:2} levels of each other` : matchingMode()==='equalSkill' ? (format==='doubles' ? 'Waiting for 4 players from the same group (4.0+ or under 4.0)' : `Waiting for a legal group within ${matchingRange(format).toFixed(1)} rating points`) : 'Waiting for available players';
 const IDEAL_PER_DOUBLES_COURT = 8;
 function matchingRange(format='doubles') {
   if(matchingMode()!=='equalSkill'||format!=='doubles')return SIMILAR;
@@ -773,7 +929,7 @@ function splitTiers() {
 /** Explicit mixed-skill mode, or Equal Skill with one group too small to split. */
 const balancedOnly = () => matchingMode() === 'balancedSkill' || matchingMode() === 'equalSkill' && !splitTiers();
 function skillRangeAllowed(ids) {
-  if(matchingMode()==='auto'){const s=ids.map(id=>matchSkill(id,ids.length===2?'singles':'doubles'));return Math.max(...s)-Math.min(...s)<=MAX_SPREAD+1e-9;}
+  if(matchingMode()==='auto'){const s=ids.length===4?resolvedLevels(ids):ids.map(id=>matchSkill(id,ids.length===2?'singles':'doubles'));return levelsAllowed(s,!!S.wide);}
   if(matchingMode()!=='equalSkill')return true;
   if(ids.length!==2)return !splitTiers()||new Set(ids.map(id=>matchSkill(id)>=TOP_TIER)).size<=1;
   const skills=ids.map(id=>matchSkill(id,'singles'));
@@ -787,8 +943,9 @@ function setQueueMatching(mode) {
     c.locked=null;c.shuffles=0;
   }
 }
+const isWide = p => { const sk=[...p.a,...p.b].map(x=>x.skill); return Math.max(...sk)-Math.min(...sk)>MAX_SPREAD+1e-9; };
 function rotateTeams(p,choice=0){
-  const all=fairSplits([...p.a,...p.b]).filter(t=>rematchAllowed(t.a.map(x=>x.id),t.b.map(x=>x.id)) && Math.abs(sum(t.a)-sum(t.b))/2<=FAIR+1e-9 && (!lockCtx||keepsLocks(t.a.map(x=>x.id),t.b.map(x=>x.id),lockCtx.locks,true,lockCtx.protection)));
+  const all=fairSplits([...p.a,...p.b]).filter(t=>rematchAllowed(t.a.map(x=>x.id),t.b.map(x=>x.id)) && Math.abs(sum(t.a)-sum(t.b))/2<=FAIR+1e-9 && (!isWide(t)||Math.abs(sum(t.a)-sum(t.b))<1e-9) && (!lockCtx||keepsLocks(t.a.map(x=>x.id),t.b.map(x=>x.id),lockCtx.locks,true,lockCtx.protection)));
   const history=counted();
   const last=team=>{let n=-1;history.forEach((g,i)=>{if([g.a,g.b].some(t=>team.every(x=>t.includes(x.id))))n=i;});return n;};
   all.sort((a,b)=>Math.max(last(a.a),last(a.b))-Math.max(last(b.a),last(b.b)) || Math.abs(sum(a.a)-sum(a.b))-Math.abs(sum(b.a)-sum(b.b)));
@@ -831,7 +988,8 @@ function rematchAllowed(a,b,history=matchupHistory||lastTeamOpponents()) {
   const x=teamKey(a),y=teamKey(b);return history.get(x)!==y && history.get(y)!==x;
 }
 function automaticMatchupAllowed(a,b) {
-  if(!rematchAllowed(a,b)){const line=eligible('doubles');if(line.length>REMATCH_FALLBACK_PLAYERS||!pick('doubles',line)?.rematchFallback)return false;}
+  // Above the small-group size only the balanced-rematch fallback applies, and only for these four.
+  if(!rematchAllowed(a,b)){const line=eligible('doubles'),p=pick('doubles',line);if(!p?.rematchFallback||line.length>REMATCH_FALLBACK_PLAYERS&&[...p.a,...p.b].map(x=>x.id).sort().join()!==[...a,...b].sort().join())return false;}
   const locked=[a,b].every(t=>t.length===2&&P(t[0])?.lock===t[1]&&P(t[1])?.lock===t[0]);
   return !locked||!lockedRematchBlocked(a,b);
 }
@@ -894,11 +1052,30 @@ const LOCK_WAIT=30*60000, LOCK_LOWER=0.5, LOCK_HIGHER=1.25;
 function pick(f, line, choice = 0, allowIdleRelease = false) {
   const old=matchupHistory;matchupHistory=lastTeamOpponents();
   try {
-    const normal=pickAvailable(f,line,choice);if(normal)return normal;
+    let normal=pickAvailable(f,line,choice);
+    const full=f==='doubles'&&line.length===eligible(f).length,history=matchupHistory;
+    const levels=p=>p.a.length===2?resolvedLevels([...p.a,...p.b].map(x=>x.id)):[...p.a,...p.b].map(x=>x.skill);
+    const gap=p=>{const l=levels(p);return p.a.length===2?Math.abs(l[0]+l[1]-l[2]-l[3]):Math.abs(l[0]-l[1]);};
+    const lopsided=p=>p.a.length===2&&gap(p)/2>FAIR+1e-9;
+    // 3 levels to avoid repeats: when the game within 2 levels is missing, lopsided or a repeat, look again up to 3 levels with even teams.
+    if(f==='doubles'&&S.wide&&matchingMode()==='auto'){
+      const repeating=p=>{const k=[...p.a,...p.b].map(x=>x.id).sort().join();return counted().some(r=>r.a.length===2&&[...r.a,...r.b].sort().join()===k)||repeats(p.a,p.b,recentPairs())>0;};
+      const poor=!normal||lopsided(normal);
+      if(poor||repeating(normal)){
+        wideOn=true;let w;try{w=pickAvailable(f,line,choice);}finally{wideOn=false;}
+        if(w&&Math.max(...levels(w))-Math.min(...levels(w))>MAX_SPREAD+1e-9&&gap(w)<1e-9&&(poor||!repeating(w))){w.note=[w.note,'3 levels apart, even teams'].filter(Boolean).join(' · ');normal=w;}
+      }
+    }
+    // An even rematch beats lopsided teams: when the cooldown leaves only an unbalanced game, retry without it.
+    if(normal&&!(full&&lopsided(normal)))return normal;
     // A small waiting group can exhaust its exact-team opponents; retain all other protections.
-    if(f!=='doubles'||line.length>REMATCH_FALLBACK_PLAYERS||line.length!==eligible(f).length)return null;
+    if(!full||!normal&&line.length>REMATCH_FALLBACK_PLAYERS)return null;
     matchupHistory=new Map();
     const p=pickAvailable(f,line,choice);
+    if(normal){ // keep the lopsided game unless the retry is balanced, and only call it a repeat if it is one
+      if(!p||lopsided(p))return normal;
+      if(rematchAllowed(p.a.map(x=>x.id),p.b.map(x=>x.id),history))return p;
+    }
     if(p){p.rematchFallback=true;p.note=[p.note,'teams repeated to keep the court playing'].filter(Boolean).join(' · ');}
     return p;
   } finally {matchupHistory=old;}
@@ -970,7 +1147,11 @@ function pickCore(f, line, choice = 0) {
   return null;
 }
 function pickCoreHead(f, line, choice = 0) {
-  // Streaks: matched at the saved rating; the players handed back carry their real ratings.
+  const old = hotCtx; hotCtx = f === 'doubles' ? hotPlayers() : new Set();
+  try { return pickCoreHeadIn(f, line, choice); } finally { hotCtx = old; }
+}
+function pickCoreHeadIn(f, line, choice = 0) {
+  // Matched at the level (a hot player maybe one up); the players handed back carry their real levels.
   line = line.map(p => ({ ...p, skill: matchSkill(p.id, f) }));
   // Wait clocks run from the session's first game: time before play starts doesn't make anyone overdue.
   const now = Date.now(), waited = waitStart, n=gamesCounted(), overdue=[];
@@ -988,13 +1169,15 @@ function pickCoreHead(f, line, choice = 0) {
   const split = f === 'doubles' && splitTiers();
   if (split && pool.length) { const top = pool[0].skill >= TOP_TIER; pool = pool.filter(p => (p.skill >= TOP_TIER) === top); }
   const turn = fresh ? 0 : choice, off = lastOffCourt();
+  const catchUp = f === 'doubles' && matchingMode()==='auto' && pool.some(p=>(n[p.id]||0)>(n[pool[0]?.id]||0)&&Math.abs(p.skill-pool[0].skill)<=MAX_SPREAD+1e-9);
+  const fours = new Set(counted().filter(r=>r.a.length===2&&r.b.length===2).map(r=>[...r.a,...r.b].sort().join(',')));
   const opts = f === 'doubles' ? { recent: recentPairs(), must: Math.max(1, overdue.length), justOff: off,
-    capSpread: overdue.length ? OVERDUE_SPREAD : null, games: n, balancedOnly: balancedOnly() || split && (pool[0]?.skill ?? TOP_TIER) < TOP_TIER } : null; // an overdue game may stretch to 2 levels, balanced, at worst
+    capSpread: overdue.length ? OVERDUE_SPREAD : null, games: n, fours, balancedOnly: catchUp || balancedOnly() || split && (pool[0]?.skill ?? TOP_TIER) < TOP_TIER } : null; // an overdue game may stretch to 2 levels, balanced, at worst
   // At most 2 late arrivals on their first game in one game, so a wave of arrivals doesn't take over a court.
   const newIds = new Set(line.filter(newcomer).map(p => p.id));
   let limitNew=!!opts&&newIds.size>LATE_PER_GAME,evenGames=!!opts;
   const capped=matchingMode()==='auto';
-  const fewNew=four=>(!capped||Math.max(...four.map(p=>p.skill))-Math.min(...four.map(p=>p.skill))<=MAX_SPREAD+1e-9)&&(!limitNew||four.filter(p=>newIds.has(p.id)).length<=LATE_PER_GAME);
+  const fewNew=four=>(!capped||levelsAllowed(four.map(p=>p.skill)))&&(!limitNew||four.filter(p=>newIds.has(p.id)).length<=LATE_PER_GAME);
   // Even games: nobody plays while someone with fewer games is left waiting (a late arrival counts at par), so similar-skill
   // groups don't leave anyone 2 games behind.
   const even = four => { const ids = new Set(four.map(p => p.id)), rest = pool.filter(p => !ids.has(p.id));
@@ -1002,7 +1185,7 @@ function pickCoreHead(f, line, choice = 0) {
   if (opts) {
     opts.accept = four => fewNew(four) && (!evenGames || even(four));
     // Search the whole waiting line while mixing arrivals, so a wave cannot hide the regulars.
-    opts.searchLimit=limitNew?pool.length:12;
+    opts.searchLimit=limitNew||catchUp?pool.length:12;
   }
   const singlesCap=matchingMode()==='equalSkill'?RANGE:matchingMode()==='auto'?MAX_SPREAD:null;
   const singlesPool=singlesCap!=null?pool.filter(p=>Math.abs(p.skill-pool[0].skill)<=singlesCap+1e-9):pool;
@@ -1011,14 +1194,18 @@ function pickCoreHead(f, line, choice = 0) {
     evenGames=false;p=pickDoubles(pool,turn,opts)||p;
   }
   if ((!p || Math.abs(sum(p.a)-sum(p.b))/2>FAIR) && limitNew) {
-    limitNew=false;opts.searchLimit=12;p=pickDoubles(pool,turn,opts)||p;
+    limitNew=false;opts.searchLimit=catchUp?pool.length:12;p=pickDoubles(pool,turn,opts)||p;
   }
   if(p && f==='doubles')p=rotateTeams(p,turn);
   if (p && fresh) p.options = 99; // keeps the shuffle button available
   // The note names only the overdue players actually in this game.
   const inGame = p ? overdue.filter(o => now - waited(o) >= NOTE_AFTER && [...p.a, ...p.b].some(x => x.id === o.id)) : [];
   if (inGame.length) p.note = [p.note, `${listNames(inGame)} waited ${NOTE_AFTER / 60000}+ min`].filter(Boolean).join(' · ');
-  if (p) { p.a = p.a.map(x => P(x.id) || x); p.b = p.b.map(x => P(x.id) || x); }
+  if (p) {
+    const up = [...p.a, ...p.b].filter(x => x.skill > matchSkill(x.id) + 1e-9);
+    if (up.length) p.note = [p.note, `${listNames(up)} playing up (win streak)`].filter(Boolean).join(' · ');
+    p.a = p.a.map(x => P(x.id) || x); p.b = p.b.map(x => P(x.id) || x);
+  }
   return p;
 }
 /** A manual court's slots (team A, then team B), sized to its format, keeping only players still waiting. null: automatic. */
@@ -1461,7 +1648,7 @@ function nextSession(keepPlayers) {
     // marked present as they arrive; locked teammates carry over
     players: keepPlayers ? S.players.map((p, n) => ({ id: ids.get(p.id), name: p.name, skill: p.skill, pref: 'any', paused: false, readyAt: now + n, away: true,
       lock: (p.lock && ids.get(p.lock)) || null, rated: p.rated != null ? p.rated + played(p.id) : null })) : [],
-    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching,
+    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching, ...(S.wide?{wide:true}:{}),
   };
 }
 /** The latest version of everyone in these sessions (by name, ignoring case), with their rated games carried forward. */
@@ -1478,9 +1665,35 @@ function returningPlayers() {
   return playerPool(past()).filter(p => !here.has(p.name.toLowerCase()));
 }
 
-// ---------- storage: one db doc per session, plus which one is current ----------
+// ---------- storage & multi-club Firebase cloud state ----------
+const ASSET = (typeof location !== 'undefined' && location.protocol === 'file:') ? '' : '/';
+const LEVEL_KEYS = ['lowBeginner', 'highBeginner', 'lowInterm', 'highInterm', 'lowAdv', 'highAdv', 'pro'];
 let db = null, chain = Promise.resolve();
+let clubMode = false;       // true when Firebase ClubCloud is available
+let view = 'home';          // 'clubs' | 'home' | 'dash'
+let activeClub = null;      // { slug, name, adminUid, createdAt, updatedAt, activeSessionCount, liveSessionTitle }
+let clubRole = null;        // 'player' | 'admin' | null
+let clubsList = [];
+let clubsLoaded = false, clubsError = '';
+let sessionsLoaded = false;
+let sessionsUnsub = null, clubsUnsub = null;
+let toastTimer = null;
+const isReadOnly = () => Boolean(activeClub && clubRole === 'player');
 const persist = fn => { chain = chain.then(fn).catch(e => console.warn('Save failed', e)); };
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  clearTimeout(toastTimer);
+  el.innerHTML = msg ? `<div class="toast-note" role="status">${esc(msg)}</div>` : '';
+  if (msg) toastTimer = setTimeout(() => { el.innerHTML = ''; }, 2800);
+}
+function updateUrl() {
+  if (typeof history === 'undefined' || !history.replaceState || typeof location === 'undefined' || location.protocol === 'file:') return;
+  try {
+    if (view === 'clubs' || !activeClub) history.replaceState(null, '', '/');
+    else history.replaceState(null, '', `/club/${encodeURIComponent(activeClub.slug)}${clubRole === 'player' ? '?role=player' : ''}`);
+  } catch {}
+}
 // Copy/paste uses the existing JSON format; parse it as data, never executable code.
 function encodeTransfer(sessions, currentId) {
   return JSON.stringify({ currentId, sessions });
@@ -1492,9 +1705,15 @@ function decodeTransfer(text) {
   const unique = xs => new Set(xs.map(x => x.id.toLowerCase())).size === xs.length;
   const team = x => Array.isArray(x) && x.every(validId);
   const match = (x, timed=true) => x && team(x.a) && team(x.b) && (!timed || Number.isFinite(x.start));
+  const normalizeSkill = p => {
+    if (Number.isFinite(p.skill)) return true;
+    const idx = LEVEL_KEYS.indexOf(p.level);
+    if (idx >= 0) { p.skill = PRESETS[idx]; return true; }
+    return false;
+  };
   const session = x => x && validId(x.id) && Number.isFinite(x.date)
     && Array.isArray(x.players) && unique(x.players.filter(p => p && validId(p.id)))
-    && x.players.every(p => p && validId(p.id) && typeof p.name === 'string' && p.name.trim() && Number.isFinite(p.skill) && ['any','singles','doubles'].includes(p.pref ?? 'any'))
+    && x.players.every(p => p && validId(p.id) && typeof p.name === 'string' && p.name.trim() && normalizeSkill(p) && ['any','singles','doubles'].includes(p.pref ?? 'any'))
     && Array.isArray(x.courts) && unique(x.courts.filter(c => c && validId(c.id)))
     && x.courts.every(c => c && validId(c.id) && typeof c.name === 'string' && ['singles','doubles'].includes(c.format) && (!c.match || match(c.match)) && (!c.plan || match(c.plan,false)) && (c.manual == null || Array.isArray(c.manual) && c.manual.every(id => id == null || validId(id))))
     && Array.isArray(x.results) && x.results.every(r => match(r) && Number.isFinite(r.end) && (r.winner == null || r.winner === 0 || r.winner === 1))
@@ -1507,16 +1726,40 @@ function decodeTransfer(text) {
 function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify({ currentId, live: true, sessions: [...sessions.values()] })); } catch {} }
 const pending = new Map(); // session id -> writes still in flight; until they land, this browser's copy is the newest
 function writeSession(x) {
+  if (isReadOnly()) return;
   normalizeEnd(x);
+  if (activeClub && clubRole === 'admin' && window.ClubCloud) {
+    const data = clone(x), club = activeClub, snap = [...sessions.values()];
+    pending.set(x.id, (pending.get(x.id) || 0) + 1);
+    persist(() => window.ClubCloud.saveSession(club.slug, data)
+      .then(() => window.ClubCloud.updateClubSummary(club, snap))
+      .finally(() => pending.set(x.id, Math.max(0, (pending.get(x.id) || 1) - 1))));
+    return;
+  }
   if (!db) return saveLocal();
   const data = clone(x); // as it is now, not when the write's turn comes
   pending.set(x.id, (pending.get(x.id) || 0) + 1);
   persist(() => Promise.resolve(db.doc('qsessions/' + x.id).set(data)).finally(() => pending.set(x.id, pending.get(x.id) - 1)));
 }
-function writeMeta() { if (db) persist(() => db.doc('app/meta').set({ current: currentId, live: true })); else saveLocal(); }
-function dropSession(id) { sessions.delete(id); if (db) persist(() => db.doc('qsessions/' + id).delete()); else saveLocal(); }
-function save() { refreshSchedule(); normalizeEnd(); writeSession(S); render(); }
-function switchTo(id) { currentId = id; S = sessions.get(id); writeMeta(); render(); }
+function writeMeta() {
+  if (isReadOnly() || activeClub) return;
+  if (db) persist(() => db.doc('app/meta').set({ current: currentId, live: true }));
+  else saveLocal();
+}
+function dropSession(id) {
+  if (isReadOnly()) return;
+  sessions.delete(id);
+  if (activeClub && clubRole === 'admin' && window.ClubCloud) {
+    const club = activeClub, snap = [...sessions.values()];
+    persist(() => window.ClubCloud.deleteSession(club.slug, id)
+      .then(() => window.ClubCloud.updateClubSummary(club, snap)));
+    return;
+  }
+  if (db) persist(() => db.doc('qsessions/' + id).delete());
+  else saveLocal();
+}
+function save() { if (isReadOnly()) return; refreshSchedule(); normalizeEnd(); writeSession(S); render(); }
+function switchTo(id) { currentId = id; S = sessions.get(id) || null; writeMeta(); render(); }
 
 /** Turn the first web version's single session doc into a session. */
 function migrate(old) {
@@ -1626,24 +1869,129 @@ const section = (head, rows, foot = '') => `<section class="sec">${head ? `<h2 c
 
 // ---------- rendering ----------
 let drawn = {}; // each open court's game as last drawn on screen: what Start begins
-function render() { if (S) withMatching(() => { drawn = Object.fromEntries(S.courts.map(c => [c.id, nextPairing(c)])); draw(); }); }
+function render() {
+  if (S) withMatching(() => { drawn = Object.fromEntries(S.courts.map(c => [c.id, nextPairing(c)])); draw(); });
+  else { drawn = {}; draw(); }
+}
 let dashboardTab = 'courts';
-let home = true; // the app opens on the Home menu; the dashboard is one of its tiles
+let home = true; // synced with view !== 'dash'
+function roleBarHTML() {
+  if (!activeClub) return '';
+  if (clubRole === 'player') {
+    return `<span class="role-pill player"><i class="live-dot"></i>${view === 'dash' ? 'View Only' : 'Player · View Only'}</span>
+      <button class="btn tinted small-btn" data-act="open" data-modal="adminUnlock">Admin</button>`;
+  }
+  if (view === 'dash') {
+    return `<span class="role-pill admin">Admin</span>`;
+  }
+  return `<span class="role-pill admin">Admin</span>
+    <button class="btn tinted small-btn" data-act="copyPlayerLink">Share Link</button>
+    <button class="btn tinted small-btn" data-act="switchToPlayer">Player View</button>`;
+}
 function draw() {
-  for (const [el, show] of [['home', home], ['dash', !home], ['tools', !home], ['backBtn', !home], ['dashboardTabs', !home]]) document.getElementById(el).hidden = !show;
+  if (!S && view === 'dash') view = activeClub ? 'home' : (clubMode ? 'clubs' : 'home');
+  home = view !== 'dash';
+  const ro = isReadOnly();
+  const showBack = view === 'dash' || (view === 'home' && clubMode);
+  const showTools = view === 'dash';
+  const showRoleBar = Boolean(activeClub && view !== 'clubs');
+  for (const [el, show] of [['home', home], ['dash', !home], ['tools', showTools], ['backBtn', showBack], ['dashboardTabs', !home]]) {
+    const node = document.getElementById(el);
+    if (node) node.hidden = !show;
+  }
+  const roleBar = document.getElementById('roleBar');
+  if (roleBar) {
+    roleBar.hidden = !showRoleBar;
+    roleBar.innerHTML = showRoleBar ? roleBarHTML() : '';
+  }
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn?.setAttribute) {
+    const label = view === 'dash' ? 'Club Menu' : 'Active Clubs';
+    backBtn.setAttribute('aria-label', label);
+    backBtn.setAttribute('title', label);
+  }
+  const adminTools = document.getElementById('adminTools');
+  const playerTools = document.getElementById('playerTools');
+  const fillAllBtn = document.getElementById('fillAll');
+  if (adminTools) adminTools.hidden = ro;
+  if (playerTools) playerTools.hidden = !ro;
+  if (fillAllBtn) fillAllBtn.hidden = ro;
+
   document.getElementById('dash').dataset.tab = dashboardTab;
   for (const tab of document.querySelectorAll('[data-act=dashboardTab]')) tab.setAttribute('aria-pressed', String(tab.dataset.tab === dashboardTab));
   document.getElementById('title').classList.toggle('big', home);
-  document.getElementById('title').textContent = home ? 'Shuttle Queue' : title(S);
-  if (home) { document.getElementById('home').innerHTML = homeView(); document.getElementById('courts').innerHTML = ''; return; }
-  const ready = S.courts.filter(c => !c.match && drawn[c.id]).length;
-  document.getElementById('fillAll').textContent = `Start Ready Courts${ready ? ' · ' + ready : ''}`;
-  document.getElementById('fillAll').disabled = S.ended != null || !S.courts.some(c => nextPairing(c));
-  document.getElementById('courts').innerHTML = (S.ended != null ? `<p class="ended-note">${ic('flag')}Ended ${endLabel(S)}. Reopen it in Session Settings to play.</p>` : '')
+  document.getElementById('title').textContent = view === 'clubs' ? 'Shuttle Queue'
+    : view === 'home' ? (activeClub ? activeClub.name : 'Shuttle Queue')
+    : title(S);
+  if (view === 'clubs') {
+    document.getElementById('home').innerHTML = clubsView();
+    document.getElementById('courts').innerHTML = '';
+    return;
+  }
+  if (home) {
+    document.getElementById('home').innerHTML = homeView();
+    document.getElementById('courts').innerHTML = '';
+    return;
+  }
+  if (!ro) {
+    const ready = S.courts.filter(c => !c.match && drawn[c.id]).length;
+    fillAllBtn.textContent = `Start Ready Courts${ready ? ' · ' + ready : ''}`;
+    fillAllBtn.disabled = S.ended != null || !S.courts.some(c => nextPairing(c));
+  }
+  document.getElementById('courts').innerHTML = (S.ended != null
+    ? `<p class="ended-note">${ic('flag')}Ended ${endLabel(S)}.${ro ? '' : ' Reopen it in Session Settings to play.'}</p>` : '')
     + S.courts.map(courtCard).join('')
-    || `<p class="empty">No courts yet. Add one with ${ic('plusRect')} Add Court in ${ic('gear')} Settings.</p>`;
+    || `<p class="empty">${ro ? 'No courts set up yet.' : `No courts yet. Add one with ${ic('plusRect')} Add Court in ${ic('gear')} Settings.`}</p>`;
   document.getElementById('side').innerHTML = sidePanel();
   if (!rallying) { rallying = true; requestAnimationFrame(rally); }
+}
+
+function relativeTime(ms) {
+  if (!ms) return '';
+  const mins = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** Landing screen: list all active clubs on Firebase, enter as Player or Admin, or create a new club. */
+function clubsView() {
+  const tile = (head, detail, icon, attrs, cls) => `<button class="tile ${cls}" ${attrs}><span class="ti">${ic(icon)}</span>
+    <span class="tt"><b>${esc(head)}</b><small>${esc(detail)}</small></span></button>`;
+  const clubCard = c => {
+    const liveCount = c.activeSessionCount || 0;
+    const badge = liveCount > 0
+      ? `<span class="club-live-badge"><i class="live-dot"></i>${c.liveSessionTitle ? esc(c.liveSessionTitle) : plural(liveCount, 'live session')}</span>`
+      : `<span class="club-idle-badge">View Club</span>`;
+    const sub = liveCount > 0
+      ? `${plural(liveCount, 'live session')} · Updated ${relativeTime(c.updatedAt)}`
+      : (c.updatedAt ? `No live session · Last active ${relativeTime(c.updatedAt)}` : 'Tap to enter as Player or Admin');
+    return `<button class="club-card ${liveCount > 0 ? 'has-live' : ''}" data-act="openClub" data-slug="${esc(c.slug)}">
+      <div class="club-card-head"><b>${esc(c.name)}</b>${badge}</div>
+      <small>${esc(sub)}</small>
+    </button>`;
+  };
+  let body;
+  if (clubsError) {
+    body = `<p class="home-sub warnf">${esc(clubsError)}</p>`;
+  } else if (!clubsLoaded) {
+    body = `<p class="home-sub">Loading active clubs…</p>`;
+  } else if (clubsList.length) {
+    body = `<div class="tiles">${clubsList.map(clubCard).join('')}</div>`;
+  } else {
+    body = `<p class="home-sub">No active clubs yet. Create your club below to get started.</p>`;
+  }
+  return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
+    <h2 class="home-h" style="margin-top:0">Active Clubs</h2>
+    <p class="home-sub" style="margin-top:-8px">Select a club to watch live as a Player or manage as an Admin.</p>
+    ${body}
+    <div class="tiles" style="margin-top:8px">
+      ${tile('Create a Club', 'Set a club name and admin password', 'plus', 'data-act="open" data-modal="createClub"', 'hero')}
+      ${tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
+      ${tile('Local Offline Mode', 'Use this device only without cloud sync', 'court', 'data-act="localMode"', 't-gray')}
+    </div>`;
 }
 
 // A shuttle rallies between the names on courts with a game in progress, as on the iPad: it rises and grows mid-flight
@@ -1685,6 +2033,7 @@ function rally() {
 
 /** The main menu: create a session, the live sessions, past sessions, and everyone who's played. */
 function homeView() {
+  const ro = isReadOnly();
   const all = [...sessions.values()].sort((a, b) => b.date - a.date), live = all.filter(x => x.ended == null), ended = all.filter(x => x.ended != null);
   const tile = (head, detail, icon, attrs, cls) => `<button class="tile ${cls}" ${attrs}><span class="ti">${ic(icon)}</span>
     <span class="tt"><b>${esc(head)}</b><small>${esc(detail)}</small></span></button>`;
@@ -1693,20 +2042,21 @@ function homeView() {
     return `<div class="lcard"><button class="lmain" data-act="openSession" data-id="${x.id}"><b>${esc(title(x))}</b>
       <span>${x.name ? esc(new Date(x.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })) + ' · ' : ''}${here} of ${x.players.length} here · ${plural(x.courts.length, 'court')}</span>
       <strong>${playing ? `${plural(playing, 'game')} on court` : startedAt(x) == null ? 'Not started' : 'No games on court'}</strong>${len ? `<span>${esc(len)}</span>` : ''}</button>
-      <button class="iconbtn del" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button></div>`;
+      ${ro ? '' : `<button class="iconbtn del" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button>`}</div>`;
   };
   const row = x => `<div class="row-cell sess"><button class="rowbtn" data-act="openSession" data-id="${x.id}"><b>${esc(title(x))}</b>
       <small>${x.name ? esc(new Date(x.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })) : new Date(x.date).getFullYear()} · ${plural(x.players.length, 'player')} · ${plural(counted(x).length, 'game')} · Ended ${endLabel(x)}</small></button>
-    <button class="iconbtn" data-act="reopen" data-id="${x.id}" aria-label="Reopen ${esc(title(x))}" title="Reopen session">${ic('undo')}</button>
-    <button class="iconbtn danger" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button></div>`;
-  return `<img src="logo.png" alt="Hampashers Badminton" style="display:block;width:100%;height:180px;object-fit:contain;margin-bottom:28px">
+    ${ro ? '' : `<button class="iconbtn" data-act="reopen" data-id="${x.id}" aria-label="Reopen ${esc(title(x))}" title="Reopen session">${ic('undo')}</button>
+    <button class="iconbtn danger" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button>`}</div>`;
+  const loadingNote = activeClub && !sessionsLoaded ? '<p class="home-sub">Loading live sessions…</p>' : '';
+  return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
     <div class="tiles">
-      ${tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
-      ${tile('All Players', (reg => `${plural(reg.length, 'player')} across all sessions${reg.some(r => r.check) ? ` · ${plural(reg.filter(r => r.check).length, 'level check')}` : ''}`)(registry()), 'users', 'data-act="open" data-modal="allPlayers"', 't-teal')}
-      ${tile('How the App Works', 'The queue, matching modes and ratings', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
+      ${ro ? '' : tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
+      ${tile('All Players', (reg => `${plural(reg.length, 'player')} across all sessions${!ro && reg.some(r => r.check) ? ` · ${plural(reg.filter(r => r.check).length, 'level check')}` : ''}`)(registry()), 'users', 'data-act="open" data-modal="allPlayers"', 't-teal')}
+      ${tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
     </div>
     <h2 class="home-h">Live Sessions</h2>
-    ${live.length ? `<div class="tiles">${live.map(card).join('')}</div>` : '<p class="home-sub">No live sessions. Create one to start.</p>'}
+    ${loadingNote || (live.length ? `<div class="tiles">${live.map(card).join('')}</div>` : `<p class="home-sub">${ro ? 'No live sessions right now. Check back when club night starts.' : 'No live sessions. Create one to start.'}</p>`)}
     ${ended.length ? `<h2 class="home-h">Past Sessions</h2><div class="group">${ended.map(row).join('')}</div>` : ''}`;
 }
 
@@ -1728,36 +2078,43 @@ function upRow(label, f, p) {
 }
 
 function queueSection() {
+  const ro = isReadOnly();
   const q = queue();
   let n = 0;
   const rows = q.map(p => {
     const pos = p.paused ? null : ++n;
+    const body = `<span class="pos">${pos ?? ic('pauseCircle')}</span>
+      <span class="who"><b>${esc(p.name)}</b><small>${played(p.id)} played${scheduledPenalties()[p.id] ? ` · priority cooldown ${scheduledPenalties()[p.id]}` : ''}${isLocked(p) ? ` · with ${esc(P(p.lock).name)}` : ''}${waitedLabel(p)}</small></span>`;
+    if (ro) {
+      return `<div class="row-cell qrow ${p.paused ? 'paused' : ''}" data-player="${p.id}"><div class="qmain ro">${body}</div></div>`;
+    }
     return `<div class="row-cell qrow ${p.paused ? 'paused' : ''}" data-player="${p.id}">
-      <button class="qmain" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, ${pos ? 'number ' + pos : 'sitting out'}. Edit name or rating. Press and hold for more.">
-        <span class="pos">${pos ?? ic('pauseCircle')}</span>
-        <span class="who"><b>${esc(p.name)}</b><small>${played(p.id)} played${scheduledPenalties()[p.id] ? ` · priority cooldown ${scheduledPenalties()[p.id]}` : ''}${isLocked(p) ? ` · with ${esc(P(p.lock).name)}` : ''}${waitedLabel(p)}</small></span>
+      <button class="qmain" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, ${pos ? 'number ' + pos : 'sitting out'}. Edit name or level. Press and hold for more.">
+        ${body}
       </button>
       <button class="iconbtn queue-actions" data-act="menu" data-menu="player" data-id="${p.id}" aria-label="Actions for ${esc(p.name)}">${ic('more')}</button></div>`;
   }).join('');
   const away = S.players.filter(p => p.away);
-  const awayRows = away.map(p => `<div class="row-cell split"><button class="qmain" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, not here yet. Edit player"><span class="who"><b>${esc(p.name)}</b></span></button>
-      <span class="qside inline">${dots(p.skill, streak(p.id))}<button class="btn tinted" data-act="arrive" data-id="${p.id}" aria-label="${esc(p.name)} is here">Here</button></span></div>`).join('');
+  const awayRows = away.map(p => ro
+    ? `<div class="row-cell split away-row"><div class="qmain ro"><span class="who"><b>${esc(p.name)}</b><span class="away-dots">${dots(p.skill, streak(p.id))}</span></span></div></div>`
+    : `<div class="row-cell split away-row"><button class="qmain" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, not here yet. Edit player"><span class="who"><b>${esc(p.name)}</b><span class="away-dots">${dots(p.skill, streak(p.id))}</span></span></button>
+        <button class="btn tinted away-btn" data-act="arrive" data-id="${p.id}" aria-label="${esc(p.name)} is here">Here</button></div>`).join('');
   return section(`Queue · ${q.length} off court · ${onCourt().size} playing`,
-    rows || `<div class="row-cell muted">${away.length ? 'Tap Here as players arrive.' : 'Add players as they arrive.'}</div>`,
-    matchingHelp()+' '
-    + 'Fewest games first, then longest rested. Tap a player to edit; use ⋯ for queue actions.')
-    + (away.length ? section(`Not Here Yet · ${away.length}`, awayRows, 'Tap Here when they arrive. Before the first game they line up in the order they arrive; after that, like a late arrival.') : '');
+    rows || `<div class="row-cell muted">${ro ? 'No players currently in the queue.' : (away.length ? 'Tap Here as players arrive.' : 'Add players as they arrive.')}</div>`,
+    matchingHelp() + ' Fewest games first, then longest rested.' + (ro ? '' : ' Tap a player to edit; use ⋯ for queue actions.'))
+    + (away.length ? section(`Not Here Yet · ${away.length}`, awayRows, ro ? 'Players who have not arrived yet.' : 'Tap Here when they arrive. Before the first game they line up in the order they arrive; after that, like a late arrival.') : '');
 }
 
 function courtCard(c) {
+  const ro = isReadOnly();
   const t = S.tournament, m = c.match, next = nextPairing(c);
   const format = t ? t.format : c.format;
   const labelId = m?.tm ?? next?.match;
   const gameLabel = t && labelId != null ? t.matches[labelId].label : null;
   const slots = manualSlots(c); // manual mode: the players picked so far
   const teams = m ? [players(m.a), players(m.b)] : slots ? [players(slots.slice(0, slots.length / 2).filter(Boolean)), players(slots.slice(slots.length / 2).filter(Boolean))] : next ? [next.a, next.b] : null;
-  const canSwap = !t && !m && next && !slots && !next.scheduled;
-  const half = ps => `<div class="half">${ps ? ps.map(p => slots
+  const canSwap = !ro && !t && !m && next && !slots && !next.scheduled;
+  const half = ps => `<div class="half">${ps ? ps.map(p => !ro && slots
       ? `<button class="cp" data-act="manualPick" data-id="${c.id}" aria-label="Change ${esc(p.name)}"><span class="nm">${esc(p.name)}</span>${dots(p.skill, streak(p.id))}</button>`
       : canSwap
       ? `<button class="cp" data-act="replace" data-court="${c.id}" data-id="${p.id}" aria-label="Replace ${esc(p.name)}"><span class="nm">${esc(p.name)}</span>${dots(p.skill, streak(p.id))}</button>`
@@ -1769,18 +2126,18 @@ function courtCard(c) {
     return `<button class="lock ${side === 0 ? 'l' : 'r'}" data-act="lock" data-id="${c.id}" data-side="${side}" aria-pressed="${on}" aria-label="${on ? 'Unlock' : 'Lock'} ${where} side" title="${on ? 'Locked: shuffle keeps this side' : 'Lock this side when shuffling'}"><span>${ic(on ? 'lock' : 'lockOpen')}</span></button>`; };
   const foot = m
     ? `<span class="muted num">${gameLabel ? esc(gameLabel) + ' · ' : ''}${Math.floor((Date.now() - m.start) / 60000)} min</span><span class="sp"></span>
-       <button class="btn prominent blue" data-act="menu" data-menu="finish" data-id="${c.id}">Finish Game</button>`
+       ${ro ? '' : `<button class="btn prominent blue" data-act="menu" data-menu="finish" data-id="${c.id}">Finish Game</button>`}`
     : slots ? `<span class="muted">${slots.some(x => !x) ? `Choose ${slots.filter(x => !x).length} more` : 'Next up · by hand'}</span><span class="sp"></span>
-       <button class="btn tinted icon-only" data-act="manualPick" data-id="${c.id}" title="Choose Players" aria-label="Choose players for ${esc(c.name)}">${ic('people')}</button>
-       <button class="btn prominent" data-act="fill" data-id="${c.id}" ${next && S.ended == null ? '' : 'disabled'}>Start ${cap(format)}</button>`
+       ${ro ? '' : `<button class="btn tinted icon-only" data-act="manualPick" data-id="${c.id}" title="Choose Players" aria-label="Choose players for ${esc(c.name)}">${ic('people')}</button>
+       <button class="btn prominent" data-act="fill" data-id="${c.id}" ${next && S.ended == null ? '' : 'disabled'}>Start ${cap(format)}</button>`}`
     : `<span class="muted">${next ? `Next up${gameLabel ? ' · ' + esc(gameLabel) : ''}${next.note ? ' · ' + esc(next.note) : ''}` : t && champion(t) != null ? 'Tournament complete' : !t && short > 0 ? `Need ${short} more for ${format}` : 'Waiting for players'}</span><span class="sp"></span>
-       ${shuffleOptions(c) > 1 ? `<button class="btn tinted icon-only" data-act="shuffle" data-id="${c.id}" title="${singles ? 'Shuffle Opponent' : 'Shuffle Teams'}" aria-label="${singles ? 'Try another opponent' : 'Try other fair teams'} on ${esc(c.name)}">${ic('shuffle')}</button>` : ''}
-       <button class="btn prominent" data-act="fill" data-id="${c.id}" ${next && S.ended == null ? '' : 'disabled'}>Start ${cap(format)}</button>`;
+       ${ro ? '' : `${shuffleOptions(c) > 1 ? `<button class="btn tinted icon-only" data-act="shuffle" data-id="${c.id}" title="${singles ? 'Shuffle Opponent' : 'Shuffle Teams'}" aria-label="${singles ? 'Try another opponent' : 'Try other fair teams'} on ${esc(c.name)}">${ic('shuffle')}</button>` : ''}
+       <button class="btn prominent" data-act="fill" data-id="${c.id}" ${next && S.ended == null ? '' : 'disabled'}>Start ${cap(format)}</button>`}`;
   return `<article class="ccard ${m ? 'live' : ''}" aria-label="${esc(c.name)}${m ? ', game in progress' : ''}">
     <div class="chead"><h2>${esc(c.name)}</h2><span class="court-status ${m ? 'playing' : next ? 'ready' : 'waiting'}">${m ? 'Playing' : S.ended != null ? 'Ended' : next?.scheduled ? 'Scheduled · Locked' : next ? 'Ready' : 'Waiting'}</span><span class="sp"></span>
-      ${t ? `<span class="muted strong small">${cap(format)}</span>` : `<div class="seg small fmtseg" role="group" aria-label="${esc(c.name)} format">${['singles', 'doubles'].map(f =>
+      ${t || ro ? `<span class="muted strong small ro-fmt">${cap(format)}</span>` : `<div class="seg small fmtseg" role="group" aria-label="${esc(c.name)} format">${['singles', 'doubles'].map(f =>
         `<button aria-pressed="${c.format === f}" data-act="format" data-f="${f}" data-id="${c.id}" ${m || scheduledOnCourt(c.id) ? 'disabled' : ''} aria-label="${cap(f)}" title="${cap(f)}">${ic(f === 'singles' ? 'person' : 'people')}</button>`).join('')}</div>`}
-      <button class="iconbtn" data-act="menu" data-menu="court" data-id="${c.id}" aria-label="${esc(c.name)} options" title="Court options">${ic('more')}</button>
+      ${ro ? '' : `<button class="iconbtn" data-act="menu" data-menu="court" data-id="${c.id}" aria-label="${esc(c.name)} options" title="Court options">${ic('more')}</button>`}
     </div>
     <div class="court ${format} ${m ? 'playing' : 'preview'}"><i class="lines"></i><i class="net"></i>${m && teams ? `<i class="rally-shadow"></i><svg class="rally" data-since="${m.start}" data-court="${esc(c.id)}" viewBox="0 0 24 30" aria-hidden="true">
       <path d="M8.6 21 .5 1.8Q12 4.8 23.5 1.8L15.4 21Z" fill="#e6e6e6"/>
@@ -1882,9 +2239,11 @@ const HOW = {
     "**Cancelled games** don't count for anyone, and the four go back to where they were in line."],
   matching: ['Tries four players at the **same or neighbouring levels**, then up to **2 levels** apart.',
     '**Never more than 2 levels apart:** if no such four are free, the court waits. Singles opponents are also within 2 levels.',
-    'Rest and fair game counts come before a close skill match.'],
+    '**3 levels to avoid repeats** (Session Settings, off by default): a doubles game may be 3 levels apart with exactly even teams, only when every closer game would repeat a foursome or recent partners.',
+    'Rest and fair game counts come before a close skill match. If the player due next is a game behind, search the full compatible queue.',
+    '**Win streak (🔥, 3 wins in a row):** a player can also be matched **one level up**, counted at that level for the 2-level limit and team balance. One loss ends it.'],
   allModes: ["Teams aim for averages within about one level; if that's impossible, the fairest split.",
-    "The exact same teams don't face each other twice in a row.",
+    "The exact same teams don't face each other twice in a row. When rest, game counts and balance tie, prefer a different group of four.",
     'Locked teammates stay together, within the 2-level limit. Choose Players and Scheduled Matches override the automatic picks.'],
   ratings: ['Seven levels: **Low beginner, High beginner, Low interm, High interm, Low adv, High adv, Pro**.',
     "You set each player's level. Wins and losses never change it.",
@@ -1919,9 +2278,61 @@ const stat = (v, label) => `<span class="stat"><strong>${v ?? '–'}</strong><sm
 function renderModal() {
   const el = document.getElementById('modal');
   const m = ui.modal;
-  if (!m || !S && m.type !== 'howItWorks') { el.innerHTML = ''; return; }
+  const noSessionOk = ['howItWorks', 'createClub', 'enterClub', 'adminUnlock', 'allPlayers', 'newSession'];
+  if (!m || (!S && !noSessionOk.includes(m.type))) { el.innerHTML = ''; return; }
+  const ro = isReadOnly();
   let html = '';
-  if (m.type === 'howItWorks') {
+  if (m.type === 'createClub') {
+    const slug = window.ClubCloud ? window.ClubCloud.slugify(m.slugEdited ? m.slug : m.name) : '';
+    const valid = m.name.trim().length > 0 && (!window.ClubCloud || window.ClubCloud.isValidSlug(slug)) && m.password.length >= 6 && m.password === m.confirm;
+    html = sheet('Create a Club', `<form id="createClubForm" class="sec">
+      ${section('Club', `<div class="row-cell"><input class="field title" id="ccName" placeholder="Club name (e.g. Hampashers)" maxlength="80" autocomplete="organization" value="${esc(m.name)}" aria-label="Club name"></div>
+        <div class="row-cell"><input class="field" id="ccSlug" placeholder="club-url-name" maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(m.slugEdited ? m.slug : slug)}" aria-label="Club URL slug"></div>`,
+        `Shareable URL: <b>hampashers.web.app/club/${esc(slug || 'your-club')}</b>`)}
+      ${section('Admin Password', `<div class="row-cell"><input class="field" id="ccPass" type="password" placeholder="Admin password (min 6 characters)" autocomplete="new-password" value="${esc(m.password)}" aria-label="Admin password"></div>
+        <div class="row-cell"><input class="field" id="ccConfirm" type="password" placeholder="Confirm admin password" autocomplete="new-password" value="${esc(m.confirm)}" aria-label="Confirm admin password"></div>`,
+        'Anyone can view your club live as a Player. Only people with this password can enter as Admin (on web or iPad).')}
+      ${m.error ? `<p class="sec-f warnf" role="alert">${esc(m.error)}</p>` : ''}
+      <button type="submit" hidden></button>
+    </form>`, { right: { label: m.busy ? 'Creating…' : 'Create Club', act: 'submitCreateClub', id: 'createClubGo', disabled: m.busy || !valid } });
+  } else if (m.type === 'enterClub') {
+    const club = m.club;
+    const liveCount = club.activeSessionCount || 0;
+    const alreadyAdmin = window.ClubCloud && window.ClubCloud.currentUid() === club.adminUid;
+    html = sheet(club.name, `
+      <p class="sec-f" style="margin-top:4px">${liveCount > 0 ? `${plural(liveCount, 'live session')}${club.liveSessionTitle ? ' · ' + esc(club.liveSessionTitle) : ''}` : 'No live session right now'}</p>
+      <div class="sec">
+        <button class="choice-btn primary" data-act="enterAsPlayer" data-slug="${esc(club.slug)}">
+          <span class="ti">${ic('users')}</span>
+          <span class="tt"><b>Enter as Player</b><small>View live courts, queue, and standings only (no controls)</small></span>
+        </button>
+      </div>
+      ${alreadyAdmin ? `<div class="sec">
+        <button class="choice-btn" data-act="enterAsSignedAdmin" data-slug="${esc(club.slug)}">
+          <span class="ti">${ic('lockOpen')}</span>
+          <span class="tt"><b>Continue as Admin</b><small>Signed in as admin · full control of courts &amp; sessions</small></span>
+        </button>
+      </div>` : `<form id="enterAdminForm" class="sec">
+        <h2 class="sec-h">Enter as Admin</h2>
+        <div class="group">
+          <div class="row-cell"><input class="field" id="adminPass" type="password" placeholder="Club admin password" autocomplete="current-password" value="${esc(m.password || '')}" aria-label="Club admin password"></div>
+          <button type="submit" class="row-cell btnrow accent" ${m.busy ? 'disabled' : ''}>${ic('lock')}${m.busy ? 'Signing in…' : 'Unlock Admin Controls'}</button>
+        </div>
+        ${m.error ? `<p class="sec-f warnf" role="alert">${esc(m.error)}</p>` : '<p class="sec-f">Admins can start/finish games, edit players, and manage sessions.</p>'}
+      </form>`}`, { left: { label: 'Cancel', act: 'close' }, right: null });
+  } else if (m.type === 'adminUnlock') {
+    const club = activeClub;
+    const alreadyAdmin = club && window.ClubCloud && window.ClubCloud.currentUid() === club.adminUid;
+    html = sheet(`Admin · ${club?.name || ''}`, alreadyAdmin
+      ? `<div class="sec"><button class="choice-btn primary" data-act="enterAsSignedAdmin" data-slug="${esc(club.slug)}"><span class="ti">${ic('lockOpen')}</span><span class="tt"><b>Switch to Admin Mode</b><small>You are already signed in as this club's admin</small></span></button></div>`
+      : `<form id="enterAdminForm" class="sec">
+          <div class="group">
+            <div class="row-cell"><input class="field" id="adminPass" type="password" placeholder="Club admin password" autocomplete="current-password" value="${esc(m.password || '')}" aria-label="Club admin password"></div>
+            <button type="submit" class="row-cell btnrow accent" ${m.busy ? 'disabled' : ''}>${ic('lock')}${m.busy ? 'Signing in…' : 'Unlock Admin Controls'}</button>
+          </div>
+          ${m.error ? `<p class="sec-f warnf" role="alert">${esc(m.error)}</p>` : '<p class="sec-f">Enter this club’s admin password to control courts, queue, and sessions.</p>'}
+        </form>`, { left: { label: 'Cancel', act: 'close' }, right: null });
+  } else if (m.type === 'howItWorks') {
     html = sheet('How the App Works', howItWorks(), { left: null, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'transfer') {
     const exporting=m.mode==='export';
@@ -2059,9 +2470,9 @@ function renderModal() {
         return `<div class="row-cell hrow"><div class="hhead"><span class="fmt ${f}">${f}</span>
             <span class="muted num">${esc(r.court)}${r.label ? ' · ' + esc(r.label) : ''} · ${new Date(r.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${Math.floor((r.end - r.start) / 60000)} min</span>
             <span class="sp"></span><span class="muted num">Game ${i + 1}</span>
-            <button class="iconbtn" data-act="menu" data-menu="game" data-id="${i}" aria-label="Edit game ${i + 1}" title="Edit game">${ic('pencil')}</button></div>
+            ${ro ? '' : `<button class="iconbtn" data-act="menu" data-menu="game" data-id="${i}" aria-label="Edit game ${i + 1}" title="Edit game">${ic('pencil')}</button>`}</div>
           <div class="teams">${team(r.a, r.winner === 0)}<span class="muted small">vs</span>${team(r.b, r.winner === 1)}${r.winner == null ? '<span class="muted small">Cancelled</span>' : ''}</div></div>`;
-      }).join(''), 'Edit a game to correct who won, cancel it or delete it; ratings are corrected to match.')
+      }).join(''), ro ? 'Completed games from this session.' : 'Edit a game to correct who won, cancel it or delete it.')
         : section('', '<div class="row-cell muted">Finished games show up here.</div>');
     }
     html = sheet(`${plural(counted().length, 'game')} played`, body, { full: true, left: null, right: { label: 'Done', act: 'close' },
@@ -2075,11 +2486,14 @@ function renderModal() {
           : `<button class="row-cell btnrow accent" data-act="reopen" data-id="${S.id}">${ic('undo')}Reopen Session</button>`}
         <button class="row-cell btnrow danger" data-act="askDelete" data-id="${S.id}">${ic('trash')}Delete Session</button>`,
       S.ended != null ? `Ended ${endLabel(S)}. Reopen it to play again.` : '');
-    html = sheet('Session Settings', sess + section('Data', `<button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`, 'Copy and paste a code between devices; no file needed.') + section('Mode', `<div class="row-cell"><div class="seg" role="group" aria-label="Mode">
+    const clubSec = activeClub ? section('Club & Live Sharing', `<button class="row-cell btnrow accent" data-act="copyPlayerLink">${ic('link')}Copy Player View Link</button>
+        <button class="row-cell btnrow accent" data-act="switchToPlayer">${ic('users')}Preview as Player (View Only)</button>`,
+        `Players with the link watch ${esc(activeClub.name)} live without any controls.`) : '';
+    html = sheet('Session Settings', sess + clubSec + section('Data', `<button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`, 'Copy and paste a code between devices; no file needed.') + section('Mode', `<div class="row-cell"><div class="seg" role="group" aria-label="Mode">
         <button aria-pressed="${!t}" data-act="mode" data-mode="queue">Queue</button>
         <button aria-pressed="${!!t}" data-act="mode" data-mode="tournament">Tournament</button></div></div>`,
         'Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.')
-      + (!t ? section('Queue matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button>`,matchingHelp()) : '')
+      + (!t ? section('Queue matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div>`,matchingHelp()) : '')
       + section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
         <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`)
       + section('', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>`)
@@ -2108,7 +2522,7 @@ function renderModal() {
     html = sheet(`All Players · ${registry().length}`, `<input class="search" id="allSearch" type="search" placeholder="Search players" value="${esc(m.search)}" aria-label="Search players"><div id="allList">${allPlayersList()}</div>`,
       { left: null, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'sessionPlayers') {
-    const add = S.tournament ? '' : section('', `<button class="row-cell btnrow accent" data-act="open" data-modal="addPlayer">${ic('userPlus')}New Player</button>
+    const add = ro || S.tournament ? '' : section('', `<button class="row-cell btnrow accent" data-act="open" data-modal="addPlayer">${ic('userPlus')}New Player</button>
         <button class="row-cell btnrow accent" data-act="open" data-modal="returning">${ic('history')}From Earlier Sessions</button>`);
     html = sheet('Session Players', add + `<input class="search" id="spSearch" type="search" placeholder="Search players" value="${esc(m.search)}" aria-label="Search players"><div id="spList">${sessionPlayersList()}</div>`,
       { left: null, right: { label: 'Done', act: 'close' } });
@@ -2175,7 +2589,7 @@ function syncNewSession() {
 }
 /** Everyone in this session at a glance: where they are, games, what they play and rating. Tap one to edit. */
 function sessionPlayersList() {
-  const m = ui.modal;
+  const m = ui.modal, ro = isReadOnly();
   const line = queue().filter(p => !p.paused).map(p => p.id);
   const on = {}; for (const c of S.courts) if (c.match) [...c.match.a, ...c.match.b].forEach(id => { on[id] = on[id] || c.name; });
   const all = [...S.players].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
@@ -2183,31 +2597,209 @@ function sessionPlayersList() {
   const sitting = S.players.filter(p => p.paused && !p.away && !on[p.id]).length, away = S.players.filter(p => p.away && !on[p.id]).length;
   const rows = shown.map(p => {
     const status = on[p.id] ? `On ${on[p.id]}` : p.away ? 'Not here' : p.paused ? 'Sitting out' : line.includes(p.id) ? `Waiting · #${line.indexOf(p.id) + 1}` : 'Waiting';
-    return `<button class="row-cell btnrow split sp-row ${(p.paused || p.away) && !on[p.id] ? 'out' : ''}" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(status)}. Edit player">
-      <span class="who"><b>${esc(p.name)}</b><small class="${on[p.id] ? 'on' : ''}">${esc(status)} · ${played(p.id)} played · ${wins(p.id)} won</small></span>
-      <span class="sp"></span><span class="chip ${p.pref}">${p.pref}</span>${rating(p, streak(p.id))}</button>`;
+    const inner = `<span class="who"><b>${esc(p.name)}</b><small class="${on[p.id] ? 'on' : ''}">${esc(status)} · ${played(p.id)} played · ${wins(p.id)} won</small></span>
+      <span class="sp"></span><span class="chip ${p.pref}">${p.pref}</span>${rating(p, streak(p.id))}`;
+    if (ro) return `<div class="row-cell split sp-row ${(p.paused || p.away) && !on[p.id] ? 'out' : ''}">${inner}</div>`;
+    return `<button class="row-cell btnrow split sp-row ${(p.paused || p.away) && !on[p.id] ? 'out' : ''}" data-act="edit" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(status)}. Edit player">${inner}</button>`;
   }).join('');
   return section(`${all.length} players · ${Object.keys(on).length} playing · ${line.length} waiting · ${sitting} sitting out${away ? ` · ${away} not here` : ''}`,
     rows || `<div class="row-cell muted">${all.length ? 'No matches.' : 'No players in this session yet.'}</div>`,
-    'Tap a player to edit their name, rating, what they play, sit them out, or mark them present.');
+    ro ? 'Live roster and status for this session.' : 'Tap a player to edit their name, level, what they play, sit them out, or mark them present.');
 }
 function allPlayersList() {
-  const m = ui.modal, all = registry();
+  const m = ui.modal, all = registry(), ro = isReadOnly();
   if (!all.length) return section('', '<div class="row-cell muted">No players yet.</div>');
   const shown = m.search ? all.filter(r => r.name.toLowerCase().includes(m.search.toLowerCase())) : all;
-  return section('', shown.map(r => `<button class="row-cell split btnrow" data-act="regEdit" data-name="${esc(r.name)}" aria-label="Edit ${esc(r.name)}"><span class="who"><b>${esc(r.name)}</b><small class="num">${plural(r.sessions, 'session')} · ${r.played} played · ${r.won} won · last ${new Date(r.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>${r.check ? `<span class="lvcheck ${r.check.dir}">${esc(levelCheckLabel(r.check))}</span>` : ''}${rating(r)}</button>`).join('')
-    || '<div class="row-cell muted">No matches.</div>');
+  return section('', shown.map(r => {
+    const inner = `<span class="who"><b>${esc(r.name)}</b><small class="num">${plural(r.sessions, 'session')} · ${r.played} played · ${r.won} won · last ${new Date(r.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>${!ro && r.check ? `<span class="lvcheck ${r.check.dir}">${esc(levelCheckLabel(r.check))}</span>` : ''}${rating(r)}`;
+    return ro ? `<div class="row-cell split">${inner}</div>`
+      : `<button class="row-cell split btnrow" data-act="regEdit" data-name="${esc(r.name)}" aria-label="Edit ${esc(r.name)}">${inner}</button>`;
+  }).join('') || '<div class="row-cell muted">No matches.</div>');
 }
 
 // ---------- events ----------
+const READ_ONLY_ACTIONS = new Set([
+  'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
+  'openSession', 'dashboardTab', 'open', 'tab', 'close', 'shade', 'closeMenu', 'theme',
+  'copyPlayerLink', 'switchToPlayer', 'localMode',
+]);
+const NO_SESSION_ACTIONS = new Set([
+  'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
+  'openSession', 'open', 'close', 'shade', 'closeMenu', 'theme', 'copyPlayerLink',
+  'switchToPlayer', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
+  'saveEdit', 'levelApply', 'levelSnooze', 'askDelPlayer', 'delPlayer', 'askDelete',
+  'deleteSession', 'reopen', 'exportDataCode', 'openImportCode', 'copyDataCode', 'importDataCode',
+]);
+const READ_ONLY_MODALS = new Set([
+  'results', 'allPlayers', 'sessionPlayers', 'howItWorks', 'enterClub', 'adminUnlock', 'createClub',
+]);
+
+async function submitCreateClub() {
+  const m = ui.modal;
+  if (!m || m.type !== 'createClub' || m.busy || !window.ClubCloud) return;
+  const slug = window.ClubCloud.slugify(m.slugEdited ? m.slug : m.name);
+  if (m.password !== m.confirm) { m.error = 'Passwords do not match.'; return renderModal(); }
+  m.busy = true; m.error = ''; renderModal();
+  try {
+    const club = await window.ClubCloud.createClub({ name: m.name, slug, password: m.password });
+    ui.modal = null; renderModal();
+    enterClub(club, 'admin');
+    showToast(`Club "${club.name}" created!`);
+  } catch (err) {
+    m.busy = false; m.error = err?.message || 'Could not create club.'; renderModal();
+  }
+}
+
+async function submitAdminLogin() {
+  const m = ui.modal;
+  if (!m || !['enterClub', 'adminUnlock'].includes(m.type) || m.busy || !window.ClubCloud) return;
+  const club = m.type === 'enterClub' ? m.club : activeClub;
+  if (!club) return;
+  m.busy = true; m.error = ''; renderModal();
+  try {
+    const verified = await window.ClubCloud.signInAdmin(club.slug, m.password || '');
+    ui.modal = null; renderModal();
+    if (activeClub && activeClub.slug === verified.slug) {
+      activeClub = verified;
+      clubRole = 'admin';
+      updateUrl();
+      render();
+      showToast('Admin controls unlocked');
+    } else {
+      enterClub(verified, 'admin');
+    }
+  } catch (err) {
+    m.busy = false; m.error = err?.message || 'Incorrect password.'; renderModal();
+  }
+}
+
+function enterClub(club, role) {
+  if (sessionsUnsub) { try { sessionsUnsub(); } catch {} sessionsUnsub = null; }
+  activeClub = club;
+  clubRole = role;
+  sessions = new Map();
+  currentId = null;
+  S = null;
+  sessionsLoaded = false;
+  view = 'home';
+  home = true;
+  ui.modal = null;
+  closeMenu();
+  updateUrl();
+  renderModal();
+  render();
+  if (!window.ClubCloud) return;
+  sessionsUnsub = window.ClubCloud.subscribeSessions(club.slug, list => {
+    const docs = new Map(list.map(x => [x.id, x]));
+    // Keep in-flight admin edits until Firestore confirms them.
+    if (clubRole === 'admin') {
+      for (const [sid, count] of pending.entries()) {
+        if (count > 0 && sessions.has(sid)) docs.set(sid, sessions.get(sid));
+      }
+    }
+    sessions = docs;
+    sessionsLoaded = true;
+    for (const x of sessions.values()) normalizeEnd(x);
+    if (currentId && sessions.has(currentId)) {
+      S = sessions.get(currentId);
+    } else {
+      const sorted = [...sessions.values()].sort((a, b) => b.date - a.date);
+      const liveFirst = sorted.find(x => x.ended == null) || sorted[0] || null;
+      currentId = liveFirst?.id || null;
+      S = liveFirst;
+      if (view === 'dash' && !S) { view = 'home'; home = true; }
+    }
+    if (S) refreshSchedule();
+    render();
+    if (ui.modal && ['results', 'allPlayers', 'sessionPlayers'].includes(ui.modal.type)) renderModal();
+  }, err => {
+    console.warn('Club live sync error', err);
+    showToast('Connection interrupted — retrying…');
+  });
+}
+
+function leaveClub() {
+  if (sessionsUnsub) { try { sessionsUnsub(); } catch {} sessionsUnsub = null; }
+  activeClub = null;
+  clubRole = null;
+  sessionsLoaded = false;
+  ui.modal = null;
+  closeMenu();
+  view = 'clubs';
+  home = true;
+  updateUrl();
+  renderModal();
+  render();
+}
+
+function syncCreateClubButton() {
+  const m = ui.modal;
+  if (!m || m.type !== 'createClub') return;
+  const slug = window.ClubCloud ? window.ClubCloud.slugify(m.slugEdited ? m.slug : m.name) : '';
+  const slugEl = document.getElementById('ccSlug');
+  if (slugEl && !m.slugEdited) slugEl.value = slug;
+  const valid = m.name.trim().length > 0 && (!window.ClubCloud || window.ClubCloud.isValidSlug(slug)) && m.password.length >= 6 && m.password === m.confirm;
+  const btn = document.getElementById('createClubGo');
+  if (btn) btn.disabled = m.busy || !valid;
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (!b || !S || b.disabled) return;
+  if (!b || b.disabled) return;
   const { act, id } = b.dataset;
+  if (!S && !NO_SESSION_ACTIONS.has(act)) return;
+  if (isReadOnly() && !READ_ONLY_ACTIONS.has(act)) return;
   const fromMenu = !!b.closest('#menu'), rect = menu?.rect;
   if (fromMenu) closeMenu();
   const m = ui.modal;
   switch (act) {
+    case 'openClub': {
+      const club = clubsList.find(c => c.slug === b.dataset.slug);
+      if (club) openModal({ type: 'enterClub', club, password: '', error: '', busy: false });
+      return;
+    }
+    case 'enterAsPlayer': {
+      const club = m?.club || clubsList.find(c => c.slug === b.dataset.slug) || activeClub;
+      if (club) enterClub(club, 'player');
+      return;
+    }
+    case 'enterAsSignedAdmin': {
+      const club = m?.club || clubsList.find(c => c.slug === b.dataset.slug) || activeClub;
+      if (!club || !window.ClubCloud || window.ClubCloud.currentUid() !== club.adminUid) return;
+      if (activeClub && activeClub.slug === club.slug) {
+        clubRole = 'admin'; ui.modal = null; updateUrl(); renderModal(); render();
+        showToast('Switched to Admin mode');
+      } else {
+        enterClub(club, 'admin');
+      }
+      return;
+    }
+    case 'switchToPlayer': {
+      if (!activeClub) return;
+      clubRole = 'player'; ui.modal = null; closeMenu(); updateUrl(); renderModal(); render();
+      showToast('Viewing as Player (read-only)');
+      return;
+    }
+    case 'copyPlayerLink': {
+      if (!activeClub) return;
+      const url = `${location.origin}/club/${encodeURIComponent(activeClub.slug)}?role=player`;
+      Promise.resolve().then(() => navigator.clipboard.writeText(url))
+        .then(() => showToast('Player link copied!'))
+        .catch(() => prompt('Copy this player link:', url));
+      return;
+    }
+    case 'submitCreateClub': return submitCreateClub();
+    case 'localMode': {
+      if (sessionsUnsub) { try { sessionsUnsub(); } catch {} sessionsUnsub = null; }
+      activeClub = null; clubRole = null; view = 'home'; home = true; ui.modal = null;
+      bootLocal(); updateUrl(); renderModal(); render();
+      return;
+    }
+    case 'backNav': {
+      if (view === 'dash') { view = 'home'; home = true; return render(); }
+      if (view === 'home' && clubMode) return leaveClub();
+      return;
+    }
     case 'exportDataCode': return openModal({type:'transfer',mode:'export',text:encodeTransfer([...sessions.values()],currentId)});
     case 'openImportCode': return openModal({type:'transfer',mode:'import',text:''});
     case 'copyDataCode': {
@@ -2231,6 +2823,9 @@ document.addEventListener('click', e => {
     case 'close': return closeModal();
     case 'open': {
       const type = b.dataset.modal;
+      if (isReadOnly() && !READ_ONLY_MODALS.has(type)) return;
+      if (type === 'createClub') return openModal({ type, name: '', slug: '', slugEdited: false, password: '', confirm: '', error: '', busy: false });
+      if (type === 'adminUnlock') return openModal({ type, password: '', error: '', busy: false });
       if (type === 'returning') return openModal({ type, picked: [], search: '' });
       if (type === 'addPlayer') return openModal({ type, name: '', skill: 4, added: [] }); // High interm
       if (type === 'allPlayers') return openModal({ type, search: '' });
@@ -2248,9 +2843,9 @@ document.addEventListener('click', e => {
     case 'fill': fill(id, drawn[id]); break;
     case 'fillAll': S.courts.forEach(c => fill(c.id, drawn[c.id])); break;
     case 'addCourt': { const n = Math.max(0, ...S.courts.map(c => +c.name.replace(/\D/g, '') || 0)) + 1; S.courts.push(court('Court ' + n, 'doubles')); save(); return renderModal(); }
-    case 'home': home = true; return render();
-    case 'dash': home = false; return render();
-    case 'endSession': endSession(); writeSession(S); home = true; ui.modal = null; renderModal(); return render();
+    case 'home': view = 'home'; home = true; return render();
+    case 'dash': view = 'dash'; home = false; return render();
+    case 'endSession': endSession(); writeSession(S); view = 'home'; home = true; ui.modal = null; renderModal(); return render();
     case 'askRmCourt': return openMenu('removeCourt', id, rect);
     case 'rmCourt': if(!scheduledOnCourt(id))S.courts = S.courts.filter(c => c.id !== id); break;
     case 'format': { if(scheduledOnCourt(id))return;const c = courtById(id); c.format = b.dataset.f; c.plan = null; break; }
@@ -2302,8 +2897,9 @@ document.addEventListener('click', e => {
     case 'delResult': deleteResult(+b.dataset.i); save(); return renderModal();
     case 'gameWin': setWinner(+id, b.dataset.w === 'none' ? null : +b.dataset.w); save(); return renderModal();
     case 'gameDel': deleteResult(+id); save(); return renderModal();
-    case 'openSession': home = false; ui.modal = null; renderModal(); return switchTo(id);
+    case 'openSession': view = 'dash'; home = false; ui.modal = null; renderModal(); return switchTo(id);
     case 'reopen': { const x = sessions.get(id); if (x) { x.ended = null; writeSession(x); } render(); return renderModal(); }
+    case 'wide': if(b.dataset.v)S.wide=true;else delete S.wide; save(); render(); return renderModal();
     case 'sessHours': S.hours = Math.min(6, Math.max(1, (S.hours ?? 2) + +b.dataset.d)); save(); return renderModal();
     case 'nsStep': { const k = b.dataset.k, [lo, hi] = k === 'courts' ? [1, 8] : [1, 6]; m[k] = Math.min(hi, Math.max(lo, m[k] + +b.dataset.d)); return renderModal(); }
     case 'nsPick': { const n = b.dataset.name; m.picked = m.picked.includes(n) ? m.picked.filter(x => x !== n) : [...m.picked, n]; return syncNewSession(); }
@@ -2311,14 +2907,14 @@ document.addEventListener('click', e => {
     case 'nsCreate': {
       const pool = playerPool([...sessions.values()]), src = sessions.get(m.from);
       const x = { id: uid(), date: Date.now(), name: m.name.trim() || null, hours: m.hours, players: [], results: [], tournament: null,
-        queueMatching:src?.queueMatching, courts: Array.from({ length: m.courts }, (_, i) => court('Court ' + (i + 1), 'doubles')) };
+        queueMatching:src?.queueMatching, ...(src?.wide?{wide:true}:{}), courts: Array.from({ length: m.courts }, (_, i) => court('Court ' + (i + 1), 'doubles')) };
       const prev = S; S = x;
       for (const n of m.picked) { const p = pool.find(q => q.name === n); if (p) addPlayer(p.name, p.skill, p.rated ?? null); }
       // Locks carry over from the copied session when both teammates come along.
       const byName = n => S.players.find(q => q.name.toLowerCase() === n.toLowerCase());
       if (src) for (const p of src.players) { const mate = src.players.find(q => q.id === p.lock), a = mate && byName(p.name), c = mate && byName(mate.name); if (a && c) setLock(a.id, c.id); }
       S = prev;
-      sessions.set(x.id, x); writeSession(x); home = false; ui.modal = null; renderModal(); return switchTo(x.id);
+      sessions.set(x.id, x); writeSession(x); view = 'dash'; home = false; ui.modal = null; renderModal(); return switchTo(x.id);
     }
     case 'regEdit': { const r = registry().find(x => x.name === b.dataset.name); if (!r) return;
       openModal({ type: 'edit', everywhere: r.name, name: r.name, skill: r.skill, played: r.played, won: r.won, check: r.check }); ui.modal.back = m; return; }
@@ -2330,12 +2926,18 @@ document.addEventListener('click', e => {
       if (!changed) { alert(`${id} is on a court. Finish or undo their game first, then delete them.`); return; }
       changed.forEach(writeSession); render(); return closeModal(); }
     case 'deleteSession': {
-      if (id === S.id) {
-        home = true; ui.modal = null;
+      if (S && id === S.id) {
+        view = 'home'; home = true; ui.modal = null;
         const latest = past()[0];
-        const next = latest || blankSession();
-        if (!latest) { sessions.set(next.id, next); writeSession(next); }
-        dropSession(id); switchTo(next.id);
+        if (activeClub) {
+          dropSession(id);
+          currentId = latest?.id || null;
+          S = latest || null;
+        } else {
+          const next = latest || blankSession();
+          if (!latest) { sessions.set(next.id, next); writeSession(next); }
+          dropSession(id); switchTo(next.id);
+        }
       } else dropSession(id);
       render(); return renderModal();
     }
@@ -2362,6 +2964,7 @@ let press = null, swallow = false;
 const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
 document.addEventListener('pointerdown', e => {
   swallow = false;
+  if (isReadOnly()) return;
   const row = e.target.closest('.qrow');
   if (!row || e.button !== 0 || e.target.closest('.pref, .queue-actions')) return;
   const x = e.clientX, y = e.clientY, id = row.dataset.player;
@@ -2372,6 +2975,7 @@ document.addEventListener('pointerup', cancelPress);
 document.addEventListener('pointercancel', cancelPress);
 document.addEventListener('click', e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', e => {
+  if (isReadOnly()) return;
   const row = e.target.closest('.qrow');
   if (!row) return;
   e.preventDefault(); cancelPress();
@@ -2388,12 +2992,18 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   const m = ui.modal; if (!m) return;
   const v = e.target.value;
+  if (e.target.id === 'ccName') { m.name = v; syncCreateClubButton(); return; }
+  if (e.target.id === 'ccSlug') { m.slug = v; m.slugEdited = v.trim().length > 0; syncCreateClubButton(); return; }
+  if (e.target.id === 'ccPass') { m.password = v; syncCreateClubButton(); return; }
+  if (e.target.id === 'ccConfirm') { m.confirm = v; syncCreateClubButton(); return; }
+  if (e.target.id === 'adminPass') { m.password = v; return; }
+  if (e.target.id === 'spSearch') { m.search = v; document.getElementById('spList').innerHTML = sessionPlayersList(); return; }
+  if (e.target.id === 'allSearch') { m.search = v; document.getElementById('allList').innerHTML = allPlayersList(); return; }
+  if (isReadOnly()) return;
   if (e.target.dataset.scheduleSlot != null) { m.slots[+e.target.dataset.scheduleSlot]=v; renderModal(); }
   if (e.target.id === 'retSearch') { m.search = v; document.getElementById('retList').innerHTML = returningList(); }
   if (e.target.id === 'editPaused') m.paused = e.target.checked;
   if (e.target.id === 'editPresent') m.present = e.target.checked;
-  if (e.target.id === 'spSearch') { m.search = v; document.getElementById('spList').innerHTML = sessionPlayersList(); }
-  if (e.target.id === 'allSearch') { m.search = v; document.getElementById('allList').innerHTML = allPlayersList(); }
   if (e.target.id === 'editLvl') { m.skill = PRESETS[+v - 1]; renderModal(); }
   if (e.target.id === 'editName') { m.name = v; syncEdit(); }
   if (e.target.id === 'addName') { m.name = v; syncAdd(); }
@@ -2410,7 +3020,11 @@ document.addEventListener('input', e => {
   if (e.target.dataset.slot != null && ui.modal?.type === 'manual') { setSlot(ui.modal.court, +e.target.dataset.slot, v || null); save(); renderModal(); }
   if (e.target.id === 'lockA' || e.target.id === 'lockB') { m[e.target.id === 'lockA' ? 'a' : 'b'] = v; renderModal(); }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'addPlayerForm') { e.preventDefault(); addFromSheet(); } });
+document.addEventListener('submit', e => {
+  if (e.target.id === 'addPlayerForm') { e.preventDefault(); if (!isReadOnly()) addFromSheet(); }
+  if (e.target.id === 'createClubForm') { e.preventDefault(); submitCreateClub(); }
+  if (e.target.id === 'enterAdminForm') { e.preventDefault(); submitAdminLogin(); }
+});
 
 function syncEdit() {
   const m = ui.modal;
@@ -2616,6 +3230,58 @@ function queueMatchingSelfCheck() {
   S.results = [res(s0, s1), res(s0, s1), res(s0, s1)];
   S.results.push(res(s0, s1, null));
   console.assert(streak(s0) === 3, "a cancelled game doesn't break a streak");
+  // Win streak: 3 wins in a row make a High beginner matchable one level up (3 Low adv are then within 2 levels); a loss ends it.
+  { const keep = S;
+    S = { players: [1.8, 4.2, 4.2, 4.2].map(pl), courts: [], results: [], tournament: null };
+    const u = S.players.map(p => p.id);
+    console.assert(!pick('doubles', eligible('doubles')), 'without a streak, 4 levels apart is no game');
+    S.results = [res(u[0], 'x'), res(u[0], 'x'), res(u[0], 'x'), res('y', 'z')];
+    const g = pick('doubles', eligible('doubles'));
+    console.assert(g && [...g.a, ...g.b].map(p => p.id).sort().join() === [...u].sort().join() && /playing up/.test(g.note || ''), 'a win streak makes the player matchable one level up');
+    console.assert(g && skillRangeAllowed(u) && automaticMatchupAllowed(g.a.map(p => p.id), g.b.map(p => p.id)), 'Start accepts the playing-up game');
+    console.assert(g && [...g.a, ...g.b].every(p => p.skill === P(p.id).skill), 'players handed back keep their own level');
+    S.results.push(res('y', u[0]));
+    console.assert(!pick('doubles', eligible('doubles')) && !skillRangeAllowed(u), 'a loss ends playing up');
+    S = { players: [1.8, 1.8, 1.8, 1.8].map(pl), courts: [], results: [], tournament: null };
+    S.results = [0, 1, 2].map(() => res(S.players[0].id, 'x')).concat([res('y', 'z')]);
+    const own = pick('doubles', eligible('doubles'));
+    console.assert(own && !/playing up/.test(own.note || ''), 'a hot player still plays at their own level');
+    S = keep; }
+  // A player one game behind searches beyond the usual candidate window before giving others another turn.
+  { const keep=S;
+    S={players:[4.2,...Array(11).fill(4.2),3.4,3.4,3.4].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    for(const p of S.players.slice(1,12))S.results.push({a:[p.id],b:['ghost'],winner:0,start:0,end:1});
+    const game=pick('doubles',S.players), wanted=[S.players[0],...S.players.slice(12)].map(p=>p.id).sort().join();
+    console.assert(game&&[...game.a,...game.b].map(p=>p.id).sort().join()===wanted,'a behind player searches the whole compatible queue before relaxing equal game counts');
+    const five=Array.from({length:5},(_,i)=>pl(3.4,i)),oldFour=five.slice(0,4).map(p=>p.id).sort().join();
+    const fresh=pickDoubles(five,0,{fours:new Set([oldFour])});
+    console.assert(fresh&&[...fresh.a,...fresh.b].map(p=>p.id).sort().join()!==oldFour&&[...fresh.a,...fresh.b].some(p=>p.id===five[0].id),'equal choices prefer a different foursome while keeping the player due next');
+    // An even rematch beats lopsided teams: both even splits on cooldown would leave 4.2+4.2 v 2.6+2.6.
+    S={players:[4.2,4.2,2.6,2.6,...Array(8).fill(1)].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    const e=S.players.map(p=>p.id);
+    S.results=[{a:[e[0],e[3]],b:[e[1],e[2]],winner:0,start:0,end:1},{a:[e[0],e[2]],b:[e[1],e[3]],winner:0,start:0,end:1}];
+    for(let k=0;k<2;k++)for(const p of S.players.slice(4))S.results.push({a:[p.id],b:['ghost'],winner:0,start:0,end:1});
+    const evenGame=pick('doubles',S.players);
+    console.assert(evenGame&&evenGame.rematchFallback&&[...evenGame.a,...evenGame.b].map(p=>p.id).sort().join()===e.slice(0,4).sort().join()&&sum(evenGame.a)===sum(evenGame.b),'a balanced rematch is preferred to lopsided teams');
+    console.assert(evenGame&&automaticMatchupAllowed(evenGame.a.map(p=>p.id),evenGame.b.map(p=>p.id)),'Start accepts the balanced rematch');
+    // 3 levels to avoid repeats: four Low adv who have used every partnership play an even game 3 levels apart instead.
+    S={players:[4.2,4.2,4.2,4.2,1.8,1.8].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    const w=S.players.map(p=>p.id),g=(a,b)=>({a,b,winner:0,start:0,end:1});
+    S.results=[...[4,5].flatMap(i=>[0,1,2].map(()=>g(['ghost'],[w[i]]))),g([w[0],w[1]],[w[2],w[3]]),g([w[0],w[2]],[w[1],w[3]]),g([w[0],w[3]],[w[1],w[2]]),g(['ghost'],['ghost2'])];
+    const narrow=pick('doubles',S.players);
+    console.assert(narrow&&!isWide(narrow),'without the option a game stays within 2 levels');
+    S.wide=true;const wideGame=pick('doubles',S.players);
+    console.assert(wideGame&&isWide(wideGame)&&sum(wideGame.a)===sum(wideGame.b)&&[...wideGame.a,...wideGame.b].some(p=>p.id===w[0])&&/3 levels/.test(wideGame.note),'3 levels with even teams replaces a repeated foursome');
+    console.assert(wideGame&&skillRangeAllowed([...wideGame.a,...wideGame.b].map(p=>p.id)),'Start accepts the 3-level game');
+    delete S.wide;console.assert(wideGame&&!skillRangeAllowed([...wideGame.a,...wideGame.b].map(p=>p.id)),'turning the option off rejects a 3-level game');
+    // With nothing within 2 levels the court waits; with the option, 4.2+1.8 v 3.4+2.6 plays.
+    S={players:[4.2,3.4,2.6,1.8].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    console.assert(!pick('doubles',S.players),'four players 3 levels apart wait without the option');
+    S.wide=true;const lone=pick('doubles',S.players);
+    console.assert(lone&&sum(lone.a)===sum(lone.b),'four players 3 levels apart play even teams with the option');
+    S.players[3].skill=1;console.assert(!pick('doubles',S.players),'the option never goes past 3 levels or uneven teams');
+    S=keep;
+  }
   // Levels: seven fixed points, nearest level for old decimal ratings; matching reads the level.
   console.assert(PRESETS.every((x, i) => level(x) === i + 1) && level(4.68) === 6 && level(3.82) === 5 && level(5.8) === 7 && level(5) === 6 && level(5.12) === 6 && level(0.5) === 1, 'nearest level');
   // Standings: ranked from 75% of the median games played; correcting a winner leaves levels alone.
@@ -2923,9 +3589,9 @@ function queueMatchingSelfCheck() {
   S = keep;
 })();
 
-setInterval(()=>{if(!S)return;const before=JSON.stringify([S.scheduled,S.scheduledActive]);refreshSchedule();if(before!==JSON.stringify([S.scheduled,S.scheduledActive]))writeSession(S);if((S.scheduled||[]).some(r=>!scheduledDone(r)&&!scheduledPlaying(r))){render();if(ui.modal?.type==='scheduled'&&!ui.modal.adding)renderModal();}},5000);
+setInterval(()=>{if(!S)return;const before=JSON.stringify([S.scheduled,S.scheduledActive]);refreshSchedule();if(!isReadOnly()&&before!==JSON.stringify([S.scheduled,S.scheduledActive]))writeSession(S);if((S.scheduled||[]).some(r=>!scheduledDone(r)&&!scheduledPlaying(r))){render();if(ui.modal?.type==='scheduled'&&!ui.modal.adding)renderModal();}},5000);
 
-// ---------- boot: shared live store when available, this browser otherwise ----------
+// ---------- boot: Firebase multi-club directory in browser, local fallback offline/tests ----------
 function bootLocal() {
   let live = true;
   try { const d = JSON.parse(localStorage.getItem(LS_KEY)); if (d?.sessions?.length) { for (const x of d.sessions) { if (!x.ended) delete x.queueMatching; for (const p of x.players || []) p.skill = PRESETS[level(p.skill) - 1]; } /* ponytail: Equal/Balanced hidden for now */ sessions = new Map(d.sessions.map(x => [x.id, x])); currentId = d.currentId; live = !!d.live; } } catch {}
@@ -2934,7 +3600,59 @@ function bootLocal() {
   for (const x of sessions.values()) normalizeEnd(x);
   S = sessions.get(currentId); refreshSchedule(); saveLocal(); render();
 }
+
+let cloudBooted = false;
+async function bootCloud() {
+  if (cloudBooted || !window.ClubCloud) return;
+  cloudBooted = true;
+  clubMode = true;
+  view = 'clubs';
+  home = true;
+  render();
+  if (clubsUnsub) { try { clubsUnsub(); } catch {} }
+  clubsUnsub = window.ClubCloud.subscribeClubs(list => {
+    clubsList = list;
+    clubsLoaded = true;
+    clubsError = '';
+    if (activeClub) {
+      const fresh = list.find(c => c.slug === activeClub.slug);
+      if (fresh) activeClub = fresh;
+    }
+    if (view === 'clubs') render();
+  }, err => {
+    clubsLoaded = true;
+    clubsError = 'Could not load active clubs. You can still use Local Offline Mode below.';
+    console.warn('Club list error', err);
+    if (view === 'clubs') render();
+  });
+
+  // Handle direct /club/<slug> deep links once Firebase Auth state is restored.
+  const match = typeof location !== 'undefined' && location.pathname.match(/^\/club\/([a-z0-9-]+)\/?$/i);
+  if (match) {
+    const slug = window.ClubCloud.slugify(decodeURIComponent(match[1]));
+    const params = new URLSearchParams(location.search);
+    const wantedRole = params.get('role');
+    await window.ClubCloud.waitForAuth();
+    const club = await window.ClubCloud.getClub(slug).catch(() => null);
+    if (club) {
+      if (wantedRole === 'player') {
+        enterClub(club, 'player');
+      } else if (window.ClubCloud.currentUid() === club.adminUid) {
+        enterClub(club, 'admin');
+      } else {
+        openModal({ type: 'enterClub', club, password: '', error: '', busy: false });
+      }
+    } else {
+      showToast(`Club "${slug}" not found`);
+    }
+  }
+}
+
 bootLocal();
+if (typeof window !== 'undefined') {
+  if (window.ClubCloud) bootCloud();
+  else window.addEventListener?.('clubcloud:ready', () => bootCloud(), { once: true });
+}
 
 window.claude?.use?.('db').then(async handle => {
   if (!handle) return;
