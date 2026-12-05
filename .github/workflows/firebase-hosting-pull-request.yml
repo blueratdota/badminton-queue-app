@@ -8,6 +8,7 @@ on:
       - '.firebaserc'
 
 permissions:
+  checks: write # the Firebase action reports the preview as a check run
   contents: read
   pull-requests: write
 
