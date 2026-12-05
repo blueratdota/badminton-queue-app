@@ -1,5 +1,9 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Shuttle Queue</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#007394">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shuttle Queue">
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/app-icon.png">
 <style>
@@ -479,9 +483,33 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .choice-btn small{font-size:13px;color:var(--label2)}
 .qmain.ro{cursor:default}
 .toast-note{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,20px));left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:99px;background:var(--court-deep);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--shadow);white-space:nowrap}
+
+/* Court Call Ring & Modal Overlay */
+.sound-banner{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;background:var(--tint);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer;border:0;width:100%;text-align:center}
+.call-shade{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .18s ease}
+.call-dialog{width:min(460px,100%);max-height:88dvh;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--sheet);box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.call-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 16px;background:linear-gradient(135deg,var(--court-live),var(--court-deep));color:#fff;text-align:center}
+.call-bell{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);animation:ringBell .65s ease-in-out 3}
+.call-bell .ic{width:28px;height:28px}
+@keyframes ringBell{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}35%{transform:rotate(-16deg)}55%{transform:rotate(12deg)}75%{transform:rotate(-8deg)}}
+.call-head h2{margin:2px 0 0;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.call-head p{margin:0;font-size:14px;opacity:.88}
+.call-body{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.call-card{border-radius:16px;background:var(--card);border:1px solid var(--sep);overflow:hidden}
+.call-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:var(--court);color:#fff}
+.call-card-top b{font-size:18px;font-weight:800}
+.call-card-top span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.9}
+.call-matchup{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 14px;text-align:center}
+.call-team{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;font-size:20px;font-weight:700;line-height:1.25}
+.call-player{display:inline-flex;align-items:center;gap:5px}
+.call-you{padding:2px 7px;border-radius:99px;background:var(--singles);color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.call-vs{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--fill);color:var(--label2);font-size:12px;font-weight:800;letter-spacing:.05em}
+.call-foot{display:flex;gap:10px;padding:12px 16px max(14px,env(safe-area-inset-bottom,14px));border-top:1px solid var(--sep);background:var(--card)}
+.call-foot .btn{flex:1;justify-content:center;min-height:46px;font-size:16px;font-weight:700}
 </style>
 
 <div class="app">
+  <button class="sound-banner" id="soundBanner" data-act="enableSound" hidden>Tap here to enable court call ring</button>
   <header class="bar">
     <button class="tb glass back" data-icon="back" data-act="backNav" id="backBtn" aria-label="Back" title="Back" hidden></button>
     <h1 id="title">Shuttle Queue</h1>
@@ -493,6 +521,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
         <button class="tb" data-icon="trophy" data-act="open" data-modal="results" aria-label="Standings" title="Standings"></button>
       </div>
       <div class="glass" role="toolbar" aria-label="Player view tools" id="playerTools" hidden>
+        <button class="tb" data-icon="bell" data-act="open" data-modal="courtAlerts" aria-label="Court Alerts" title="Court Alerts"></button>
         <button class="tb" data-icon="trophy" data-act="open" data-modal="results" aria-label="Standings" title="Standings"></button>
         <button class="tb" data-icon="users" data-act="open" data-modal="sessionPlayers" aria-label="Session Players" title="Session Players"></button>
         <button class="tb" data-icon="help" data-act="open" data-modal="howItWorks" aria-label="How the App Works" title="How the App Works"></button>
@@ -509,6 +538,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 </div>
 <div id="modal"></div>
 <div id="menu"></div>
+<div id="callOverlay"></div>
 <div id="toast"></div>
 
 <script type="module" src="/cloud.js"></script>
@@ -592,7 +622,7 @@ const LS_KEY = 'shuttle-queue-v2';
 const THEME_KEY = 'shuttle-queue-theme'; // per-viewer: system, light or dark
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID().toUpperCase() : (Math.random().toString(36).slice(2) + Date.now().toString(36)).toUpperCase());
 const clone = o => JSON.parse(JSON.stringify(o));
 const cmp = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
 const level = sk => Math.min(PRESETS.length, Math.max(1, Math.round((Math.min(PRESETS.at(-1), sk) - 1) / 0.8) + 1)); // nearest level; old decimal ratings read as their nearest level
@@ -1677,6 +1707,7 @@ let clubsList = [];
 let clubsLoaded = false, clubsError = '';
 let sessionsLoaded = false;
 let sessionsUnsub = null, clubsUnsub = null;
+let pendingOpenSessionId = null;
 let toastTimer = null;
 const isReadOnly = () => Boolean(activeClub && clubRole === 'player');
 const persist = fn => { chain = chain.then(fn).catch(e => console.warn('Save failed', e)); };
@@ -1690,8 +1721,12 @@ function showToast(msg) {
 function updateUrl() {
   if (typeof history === 'undefined' || !history.replaceState || typeof location === 'undefined' || location.protocol === 'file:') return;
   try {
-    if (view === 'clubs' || !activeClub) history.replaceState(null, '', '/');
-    else history.replaceState(null, '', `/club/${encodeURIComponent(activeClub.slug)}${clubRole === 'player' ? '?role=player' : ''}`);
+    if (view === 'clubs' || !activeClub) { history.replaceState(null, '', '/'); return; }
+    const params = new URLSearchParams();
+    if (clubRole === 'player') params.set('role', 'player');
+    if (view === 'dash' && currentId) params.set('session', currentId);
+    const qs = params.toString();
+    history.replaceState(null, '', `/club/${encodeURIComponent(activeClub.slug)}${qs ? '?' + qs : ''}`);
   } catch {}
 }
 // Copy/paste uses the existing JSON format; parse it as data, never executable code.
@@ -1858,6 +1893,7 @@ const ICON = {
   chevron: '<path d="m9 5 7 7-7 7"/>',
   court: '<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M12 5v14M2.5 8.5h19M2.5 15.5h19"/>',
   flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.icon)));
@@ -1878,7 +1914,9 @@ let home = true; // synced with view !== 'dash'
 function roleBarHTML() {
   if (!activeClub) return '';
   if (clubRole === 'player') {
+    const bellLabel = alertPrefs.mode === 'off' ? 'Muted' : alertPrefs.mode === 'mine' && alertPrefs.playerName ? alertPrefs.playerName : 'Alerts';
     return `<span class="role-pill player"><i class="live-dot"></i>${view === 'dash' ? 'View Only' : 'Player · View Only'}</span>
+      ${view === 'home' ? `<button class="btn tinted small-btn" data-act="open" data-modal="courtAlerts">${ic('bell')}${esc(bellLabel)}</button>` : ''}
       <button class="btn tinted small-btn" data-act="open" data-modal="adminUnlock">Admin</button>`;
   }
   if (view === 'dash') {
@@ -1888,10 +1926,17 @@ function roleBarHTML() {
     <button class="btn tinted small-btn" data-act="copyPlayerLink">Share Link</button>
     <button class="btn tinted small-btn" data-act="switchToPlayer">Player View</button>`;
 }
+function updateSoundBanner() {
+  const banner = document.getElementById('soundBanner');
+  if (!banner) return;
+  const needUnlock = isReadOnly() && alertPrefs.mode !== 'off' && !audioUnlocked && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  banner.hidden = !needUnlock;
+}
 function draw() {
   if (!S && view === 'dash') view = activeClub ? 'home' : (clubMode ? 'clubs' : 'home');
   home = view !== 'dash';
   const ro = isReadOnly();
+  updateSoundBanner();
   const showBack = view === 'dash' || (view === 'home' && clubMode);
   const showTools = view === 'dash';
   const showRoleBar = Boolean(activeClub && view !== 'clubs');
@@ -2278,11 +2323,29 @@ const stat = (v, label) => `<span class="stat"><strong>${v ?? '–'}</strong><sm
 function renderModal() {
   const el = document.getElementById('modal');
   const m = ui.modal;
-  const noSessionOk = ['howItWorks', 'createClub', 'enterClub', 'adminUnlock', 'allPlayers', 'newSession'];
+  const noSessionOk = ['howItWorks', 'createClub', 'enterClub', 'adminUnlock', 'allPlayers', 'newSession', 'courtAlerts'];
   if (!m || (!S && !noSessionOk.includes(m.type))) { el.innerHTML = ''; return; }
   const ro = isReadOnly();
   let html = '';
-  if (m.type === 'createClub') {
+  if (m.type === 'courtAlerts') {
+    const names = [...new Set([...sessions.values()].flatMap(x => x.players.map(p => p.name)))].sort((a, b) => a.localeCompare(b));
+    html = sheet('Court Call Alerts', `
+      ${section('When an admin starts a court', `
+        <div class="row-cell"><div class="seg" role="group" aria-label="Court alert mode">
+          <button data-act="alertMode" data-v="all" aria-pressed="${alertPrefs.mode === 'all'}">All Courts</button>
+          <button data-act="alertMode" data-v="mine" aria-pressed="${alertPrefs.mode === 'mine'}">My Games</button>
+          <button data-act="alertMode" data-v="off" aria-pressed="${alertPrefs.mode === 'off'}">Off</button>
+        </div></div>
+        ${alertPrefs.mode === 'mine' ? `<label class="row-cell split" for="alertPlayerName"><span>My Name</span>
+          <select id="alertPlayerName"><option value="">Choose your name</option>${names.map(n =>
+            `<option value="${esc(n)}" ${alertPrefs.playerName.toLowerCase() === n.toLowerCase() ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}`,
+        alertPrefs.mode === 'all' ? 'Rings and shows a popup whenever any court starts a game.'
+          : alertPrefs.mode === 'mine' ? 'Rings and shows a popup only when your name is called to a court.'
+          : 'Court call alerts and sound are muted on this device.')}
+      ${section('Sound Check', `<button class="row-cell btnrow accent" data-act="testRing">${ic('bell')}Test Court Ring &amp; Popup</button>`,
+        'Make sure your phone is not on silent mode to hear the ring.')}`,
+      { left: null, right: { label: 'Done', act: 'close' } });
+  } else if (m.type === 'createClub') {
     const slug = window.ClubCloud ? window.ClubCloud.slugify(m.slugEdited ? m.slug : m.name) : '';
     const valid = m.name.trim().length > 0 && (!window.ClubCloud || window.ClubCloud.isValidSlug(slug)) && m.password.length >= 6 && m.password === m.confirm;
     html = sheet('Create a Club', `<form id="createClubForm" class="sec">
@@ -2617,11 +2680,155 @@ function allPlayersList() {
   }).join('') || '<div class="row-cell muted">No matches.</div>');
 }
 
+// ---------- court call ring & modal (for players when an admin starts a court) ----------
+const ALERT_KEY = 'shuttle-queue-alerts';
+let alertPrefs = (() => {
+  try {
+    const d = JSON.parse(localStorage.getItem(ALERT_KEY));
+    if (d && ['all', 'mine', 'off'].includes(d.mode)) return { mode: d.mode, playerName: String(d.playerName || '') };
+  } catch {}
+  return { mode: 'all', playerName: '' };
+})();
+function saveAlertPrefs() { try { localStorage.setItem(ALERT_KEY, JSON.stringify(alertPrefs)); } catch {} }
+let audioCtx = null, audioUnlocked = false;
+function unlockCourtAudio() {
+  if (typeof window === 'undefined') return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    // Short silent pulse unlocks iOS Safari audio reliably on first user tap.
+    const buf = audioCtx.createBuffer(1, 1, 22050);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+    audioUnlocked = true;
+    updateSoundBanner();
+  } catch {}
+}
+let ringTimers = [], activeRingNodes = [];
+function stopCourtRing() {
+  for (const t of ringTimers) clearTimeout(t);
+  ringTimers = [];
+  for (const n of activeRingNodes) { try { n.stop(); } catch {} }
+  activeRingNodes = [];
+  try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(0); } catch {}
+}
+function playSingleChime() {
+  try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([220, 90, 220, 90, 320]); } catch {}
+  if (typeof window === 'undefined') return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const t0 = audioCtx.currentTime + 0.02;
+    // Bright two-phrase badminton gym bell chime (E5 - G#5 - B5 - E6, pause, E5 - B5 - E6).
+    const notes = [
+      [659.25, 0.00, 0.32, 0.28], [830.61, 0.13, 0.32, 0.26], [987.77, 0.26, 0.36, 0.26], [1318.51, 0.39, 0.55, 0.30],
+      [659.25, 0.82, 0.30, 0.24], [987.77, 0.95, 0.34, 0.26], [1318.51, 1.08, 0.65, 0.32],
+    ];
+    for (const [freq, off, dur, peak] of notes) {
+      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t0 + off);
+      osc2.type = 'triangle'; osc2.frequency.setValueAtTime(freq * 2, t0 + off);
+      const g2 = audioCtx.createGain(); g2.gain.setValueAtTime(0.18, t0 + off);
+      gain.gain.setValueAtTime(0.0001, t0 + off);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + off + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + off + dur);
+      osc.connect(gain); osc2.connect(g2); g2.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0 + off); osc.stop(t0 + off + dur + 0.02);
+      osc2.start(t0 + off); osc2.stop(t0 + off + dur + 0.02);
+      activeRingNodes.push(osc, osc2);
+    }
+  } catch {}
+}
+function ringCourtCall(repeats = 3) {
+  stopCourtRing();
+  for (let i = 0; i < repeats; i++) {
+    if (i === 0) playSingleChime();
+    else ringTimers.push(setTimeout(() => { if (activeCalls.length) playSingleChime(); }, i * 1900));
+  }
+}
+
+let seenMatches = new Set(), seenMatchesReady = false;
+let activeCalls = []; // [{ key, sessionName, courtName, format, teamA, teamB, isMine }]
+function detectNewCourtCalls(sessionList) {
+  const newCalls = [];
+  const now = Date.now();
+  const mineKey = alertPrefs.playerName.trim().toLowerCase();
+  for (const x of sessionList) {
+    if (x.ended != null) continue;
+    const pmap = new Map((x.players || []).map(p => [p.id, p.name]));
+    for (const c of x.courts || []) {
+      if (!c.match) continue;
+      const key = `${x.id}:${c.id}:${c.match.start}`;
+      if (!seenMatchesReady) { seenMatches.add(key); continue; }
+      if (seenMatches.has(key)) continue;
+      seenMatches.add(key);
+      if (clubRole !== 'player' || alertPrefs.mode === 'off') continue;
+      if (Number.isFinite(c.match.start) && now - c.match.start > 5 * 60000) continue;
+      const teamA = (c.match.a || []).map(id => pmap.get(id) || 'Player');
+      const teamB = (c.match.b || []).map(id => pmap.get(id) || 'Player');
+      const allNames = [...teamA, ...teamB];
+      const isMine = Boolean(mineKey) && allNames.some(n => n.toLowerCase() === mineKey);
+      if (alertPrefs.mode === 'mine' && !isMine) continue;
+      newCalls.push({
+        key,
+        sessionName: title(x),
+        courtName: c.name,
+        format: teamA.length === 1 ? 'Singles' : 'Doubles',
+        teamA, teamB, isMine,
+      });
+    }
+  }
+  seenMatchesReady = true;
+  if (newCalls.length) {
+    const existingKeys = new Set(activeCalls.map(c => c.key));
+    for (const call of newCalls) if (!existingKeys.has(call.key)) activeCalls.push(call);
+    renderCallAlert();
+    ringCourtCall();
+  }
+}
+
+function renderCallAlert() {
+  const el = document.getElementById('callOverlay');
+  if (!el) return;
+  if (!activeCalls.length) { el.innerHTML = ''; return; }
+  const mineKey = alertPrefs.playerName.trim().toLowerCase();
+  const anyMine = activeCalls.some(c => c.isMine);
+  const renderTeam = names => names.map(n => {
+    const hit = mineKey && n.toLowerCase() === mineKey;
+    return `<span class="call-player">${esc(n)}${hit ? '<span class="call-you">You</span>' : ''}</span>`;
+  }).join('<span class="muted">&amp;</span>');
+  const cards = activeCalls.map(c => `<div class="call-card">
+      <div class="call-card-top"><b>${esc(c.courtName)}</b><span>${esc(c.format)}${c.sessionName ? ' · ' + esc(c.sessionName) : ''}</span></div>
+      <div class="call-matchup">
+        <div class="call-team">${renderTeam(c.teamA)}</div>
+        <span class="call-vs">VS</span>
+        <div class="call-team">${renderTeam(c.teamB)}</div>
+      </div>
+    </div>`).join('');
+  el.innerHTML = `<div class="call-shade" data-act="dismissCall"><div class="call-dialog" role="alertdialog" aria-modal="true" aria-label="Court Called">
+    <div class="call-head">
+      <span class="call-bell">${ic('bell')}</span>
+      <h2>${anyMine ? "You're Up on Court!" : (activeCalls.length > 1 ? 'Courts Started!' : 'Court Called!')}</h2>
+      <p>${activeCalls.length > 1 ? `${activeCalls.length} courts are ready to play` : 'Head to your court now'}</p>
+    </div>
+    <div class="call-body">${cards}</div>
+    <div class="call-foot">
+      <button class="btn tinted" data-act="replayRing">${ic('bell')}Ring Again</button>
+      <button class="btn prominent" data-act="dismissCall">Got It</button>
+    </div>
+  </div></div>`;
+}
+
 // ---------- events ----------
 const READ_ONLY_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
   'openSession', 'dashboardTab', 'open', 'tab', 'close', 'shade', 'closeMenu', 'theme',
   'copyPlayerLink', 'switchToPlayer', 'localMode',
+  'enableSound', 'alertMode', 'testRing', 'dismissCall', 'replayRing',
 ]);
 const NO_SESSION_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
@@ -2629,9 +2836,10 @@ const NO_SESSION_ACTIONS = new Set([
   'switchToPlayer', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
   'saveEdit', 'levelApply', 'levelSnooze', 'askDelPlayer', 'delPlayer', 'askDelete',
   'deleteSession', 'reopen', 'exportDataCode', 'openImportCode', 'copyDataCode', 'importDataCode',
+  'enableSound', 'alertMode', 'testRing', 'dismissCall', 'replayRing',
 ]);
 const READ_ONLY_MODALS = new Set([
-  'results', 'allPlayers', 'sessionPlayers', 'howItWorks', 'enterClub', 'adminUnlock', 'createClub',
+  'results', 'allPlayers', 'sessionPlayers', 'howItWorks', 'enterClub', 'adminUnlock', 'createClub', 'courtAlerts',
 ]);
 
 async function submitCreateClub() {
@@ -2657,6 +2865,7 @@ async function submitAdminLogin() {
   if (!club) return;
   m.busy = true; m.error = ''; renderModal();
   try {
+    const wantedSession = m.wantedSession || null;
     const verified = await window.ClubCloud.signInAdmin(club.slug, m.password || '');
     ui.modal = null; renderModal();
     if (activeClub && activeClub.slug === verified.slug) {
@@ -2666,14 +2875,14 @@ async function submitAdminLogin() {
       render();
       showToast('Admin controls unlocked');
     } else {
-      enterClub(verified, 'admin');
+      enterClub(verified, 'admin', wantedSession);
     }
   } catch (err) {
     m.busy = false; m.error = err?.message || 'Incorrect password.'; renderModal();
   }
 }
 
-function enterClub(club, role) {
+function enterClub(club, role, targetSessionId = null) {
   if (sessionsUnsub) { try { sessionsUnsub(); } catch {} sessionsUnsub = null; }
   activeClub = club;
   clubRole = role;
@@ -2681,11 +2890,17 @@ function enterClub(club, role) {
   currentId = null;
   S = null;
   sessionsLoaded = false;
+  pendingOpenSessionId = targetSessionId ? String(targetSessionId).toUpperCase() : null;
+  seenMatches = new Set();
+  seenMatchesReady = false;
+  activeCalls = [];
+  stopCourtRing();
+  renderCallAlert();
   view = 'home';
   home = true;
   ui.modal = null;
   closeMenu();
-  updateUrl();
+  if (!pendingOpenSessionId) updateUrl();
   renderModal();
   render();
   if (!window.ClubCloud) return;
@@ -2700,14 +2915,28 @@ function enterClub(club, role) {
     sessions = docs;
     sessionsLoaded = true;
     for (const x of sessions.values()) normalizeEnd(x);
-    if (currentId && sessions.has(currentId)) {
+    detectNewCourtCalls([...sessions.values()]);
+    if (pendingOpenSessionId) {
+      const target = sessions.get(pendingOpenSessionId)
+        || [...sessions.values()].find(x => x.id.toUpperCase() === pendingOpenSessionId);
+      pendingOpenSessionId = null;
+      if (target) {
+        currentId = target.id;
+        S = target;
+        view = 'dash';
+        home = false;
+        updateUrl();
+      } else {
+        updateUrl();
+      }
+    } else if (currentId && sessions.has(currentId)) {
       S = sessions.get(currentId);
     } else {
       const sorted = [...sessions.values()].sort((a, b) => b.date - a.date);
       const liveFirst = sorted.find(x => x.ended == null) || sorted[0] || null;
       currentId = liveFirst?.id || null;
       S = liveFirst;
-      if (view === 'dash' && !S) { view = 'home'; home = true; }
+      if (view === 'dash' && !S) { view = 'home'; home = true; updateUrl(); }
     }
     if (S) refreshSchedule();
     render();
@@ -2723,6 +2952,10 @@ function leaveClub() {
   activeClub = null;
   clubRole = null;
   sessionsLoaded = false;
+  seenMatches = new Set();
+  seenMatchesReady = false;
+  activeCalls = [];
+  renderCallAlert();
   ui.modal = null;
   closeMenu();
   view = 'clubs';
@@ -2744,6 +2977,7 @@ function syncCreateClubButton() {
 }
 
 document.addEventListener('click', e => {
+  if (!audioUnlocked) unlockCourtAudio();
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const { act, id } = b.dataset;
@@ -2753,6 +2987,19 @@ document.addEventListener('click', e => {
   if (fromMenu) closeMenu();
   const m = ui.modal;
   switch (act) {
+    case 'enableSound': unlockCourtAudio(); showToast('Court call ring enabled'); return;
+    case 'alertMode': alertPrefs.mode = b.dataset.v; saveAlertPrefs(); updateSoundBanner(); render(); return renderModal();
+    case 'testRing': {
+      unlockCourtAudio();
+      const sample = S?.courts?.[0];
+      const ps = S?.players?.slice(0, 4).map(p => p.name) || ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
+      const a = ps.length >= 4 ? ps.slice(0, 2) : ['Player 1', 'Player 2'];
+      const bTeam = ps.length >= 4 ? ps.slice(2, 4) : ['Player 3', 'Player 4'];
+      activeCalls = [{ key: 'test-' + Date.now(), sessionName: S ? title(S) : (activeClub?.name || 'Club Night'), courtName: sample?.name || 'Court 1', format: 'Doubles', teamA: a, teamB: bTeam, isMine: false }];
+      renderCallAlert(); ringCourtCall(); return;
+    }
+    case 'replayRing': ringCourtCall(3); return;
+    case 'dismissCall': if (b.classList.contains('call-shade') && e.target !== b) return; stopCourtRing(); activeCalls = []; renderCallAlert(); return;
     case 'openClub': {
       const club = clubsList.find(c => c.slug === b.dataset.slug);
       if (club) openModal({ type: 'enterClub', club, password: '', error: '', busy: false });
@@ -2760,7 +3007,7 @@ document.addEventListener('click', e => {
     }
     case 'enterAsPlayer': {
       const club = m?.club || clubsList.find(c => c.slug === b.dataset.slug) || activeClub;
-      if (club) enterClub(club, 'player');
+      if (club) enterClub(club, 'player', m?.wantedSession || null);
       return;
     }
     case 'enterAsSignedAdmin': {
@@ -2770,13 +3017,15 @@ document.addEventListener('click', e => {
         clubRole = 'admin'; ui.modal = null; updateUrl(); renderModal(); render();
         showToast('Switched to Admin mode');
       } else {
-        enterClub(club, 'admin');
+        enterClub(club, 'admin', m?.wantedSession || null);
       }
       return;
     }
     case 'switchToPlayer': {
       if (!activeClub) return;
-      clubRole = 'player'; ui.modal = null; closeMenu(); updateUrl(); renderModal(); render();
+      clubRole = 'player'; seenMatches = new Set(); seenMatchesReady = false;
+      detectNewCourtCalls([...sessions.values()]);
+      ui.modal = null; closeMenu(); updateUrl(); renderModal(); render();
       showToast('Viewing as Player (read-only)');
       return;
     }
@@ -2796,7 +3045,7 @@ document.addEventListener('click', e => {
       return;
     }
     case 'backNav': {
-      if (view === 'dash') { view = 'home'; home = true; return render(); }
+      if (view === 'dash') { view = 'home'; home = true; updateUrl(); return render(); }
       if (view === 'home' && clubMode) return leaveClub();
       return;
     }
@@ -2843,9 +3092,9 @@ document.addEventListener('click', e => {
     case 'fill': fill(id, drawn[id]); break;
     case 'fillAll': S.courts.forEach(c => fill(c.id, drawn[c.id])); break;
     case 'addCourt': { const n = Math.max(0, ...S.courts.map(c => +c.name.replace(/\D/g, '') || 0)) + 1; S.courts.push(court('Court ' + n, 'doubles')); save(); return renderModal(); }
-    case 'home': view = 'home'; home = true; return render();
-    case 'dash': view = 'dash'; home = false; return render();
-    case 'endSession': endSession(); writeSession(S); view = 'home'; home = true; ui.modal = null; renderModal(); return render();
+    case 'home': view = 'home'; home = true; updateUrl(); return render();
+    case 'dash': view = 'dash'; home = false; updateUrl(); return render();
+    case 'endSession': endSession(); writeSession(S); view = 'home'; home = true; ui.modal = null; updateUrl(); renderModal(); return render();
     case 'askRmCourt': return openMenu('removeCourt', id, rect);
     case 'rmCourt': if(!scheduledOnCourt(id))S.courts = S.courts.filter(c => c.id !== id); break;
     case 'format': { if(scheduledOnCourt(id))return;const c = courtById(id); c.format = b.dataset.f; c.plan = null; break; }
@@ -2897,7 +3146,7 @@ document.addEventListener('click', e => {
     case 'delResult': deleteResult(+b.dataset.i); save(); return renderModal();
     case 'gameWin': setWinner(+id, b.dataset.w === 'none' ? null : +b.dataset.w); save(); return renderModal();
     case 'gameDel': deleteResult(+id); save(); return renderModal();
-    case 'openSession': view = 'dash'; home = false; ui.modal = null; renderModal(); return switchTo(id);
+    case 'openSession': view = 'dash'; home = false; ui.modal = null; renderModal(); switchTo(id); updateUrl(); return;
     case 'reopen': { const x = sessions.get(id); if (x) { x.ended = null; writeSession(x); } render(); return renderModal(); }
     case 'wide': if(b.dataset.v)S.wide=true;else delete S.wide; save(); render(); return renderModal();
     case 'sessHours': S.hours = Math.min(6, Math.max(1, (S.hours ?? 2) + +b.dataset.d)); save(); return renderModal();
@@ -2914,7 +3163,7 @@ document.addEventListener('click', e => {
       const byName = n => S.players.find(q => q.name.toLowerCase() === n.toLowerCase());
       if (src) for (const p of src.players) { const mate = src.players.find(q => q.id === p.lock), a = mate && byName(p.name), c = mate && byName(mate.name); if (a && c) setLock(a.id, c.id); }
       S = prev;
-      sessions.set(x.id, x); writeSession(x); view = 'dash'; home = false; ui.modal = null; renderModal(); return switchTo(x.id);
+      sessions.set(x.id, x); writeSession(x); view = 'dash'; home = false; ui.modal = null; renderModal(); switchTo(x.id); updateUrl(); return;
     }
     case 'regEdit': { const r = registry().find(x => x.name === b.dataset.name); if (!r) return;
       openModal({ type: 'edit', everywhere: r.name, name: r.name, skill: r.skill, played: r.played, won: r.won, check: r.check }); ui.modal.back = m; return; }
@@ -2963,6 +3212,7 @@ document.addEventListener('click', e => {
 let press = null, swallow = false;
 const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
 document.addEventListener('pointerdown', e => {
+  if (!audioUnlocked) unlockCourtAudio();
   swallow = false;
   if (isReadOnly()) return;
   const row = e.target.closest('.qrow');
@@ -2984,6 +3234,7 @@ document.addEventListener('contextmenu', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (activeCalls.length) { stopCourtRing(); activeCalls = []; return renderCallAlert(); }
   if (menu) return closeMenu();
   const m = ui.modal; if (!m) return;
   if (m.confirm) { m.confirm = null; return renderModal(); }
@@ -2992,6 +3243,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   const m = ui.modal; if (!m) return;
   const v = e.target.value;
+  if (e.target.id === 'alertPlayerName') { alertPrefs.playerName = v; saveAlertPrefs(); render(); return renderModal(); }
   if (e.target.id === 'ccName') { m.name = v; syncCreateClubButton(); return; }
   if (e.target.id === 'ccSlug') { m.slug = v; m.slugEdited = v.trim().length > 0; syncCreateClubButton(); return; }
   if (e.target.id === 'ccPass') { m.password = v; syncCreateClubButton(); return; }
@@ -3626,21 +3878,22 @@ async function bootCloud() {
     if (view === 'clubs') render();
   });
 
-  // Handle direct /club/<slug> deep links once Firebase Auth state is restored.
+  // Handle direct /club/<slug> deep links (and browser refresh inside an open session) once Firebase Auth state is restored.
   const match = typeof location !== 'undefined' && location.pathname.match(/^\/club\/([a-z0-9-]+)\/?$/i);
   if (match) {
     const slug = window.ClubCloud.slugify(decodeURIComponent(match[1]));
     const params = new URLSearchParams(location.search);
     const wantedRole = params.get('role');
+    const wantedSession = params.get('session');
     await window.ClubCloud.waitForAuth();
     const club = await window.ClubCloud.getClub(slug).catch(() => null);
     if (club) {
       if (wantedRole === 'player') {
-        enterClub(club, 'player');
+        enterClub(club, 'player', wantedSession);
       } else if (window.ClubCloud.currentUid() === club.adminUid) {
-        enterClub(club, 'admin');
+        enterClub(club, 'admin', wantedSession);
       } else {
-        openModal({ type: 'enterClub', club, password: '', error: '', busy: false });
+        openModal({ type: 'enterClub', club, password: '', error: '', busy: false, wantedSession });
       }
     } else {
       showToast(`Club "${slug}" not found`);

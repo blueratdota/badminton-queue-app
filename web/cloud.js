@@ -153,7 +153,8 @@ function decodeTournamentFromCloud(t) {
 function encodeSessionForCloud(x) {
   const nowMs = Date.now();
   const docObj = {
-    id: String(x.id),
+    // Uppercase UUID matches Swift's UUID.uuidString so Web and iPad always target the exact same Firestore document ID.
+    id: String(x.id).toUpperCase(),
     date: Number.isFinite(x.date) && x.date > 0 ? x.date : nowMs,
     updatedAt: nowMs,
     players: (x.players || []).slice(0, 200).map(encodePlayerForCloud),
@@ -352,7 +353,17 @@ window.ClubCloud = {
     return onSnapshot(
       collection(db, 'clubs', clubId, 'sessions'),
       snap => {
-        const list = snap.docs.map(d => decodeSessionFromCloud({ ...d.data(), id: d.data().id || d.id }));
+        // Deduplicate by uppercase ID (newest updatedAt wins) so mixed-case UUIDs can never create duplicate cards.
+        const byId = new Map();
+        for (const d of snap.docs) {
+          const raw = d.data();
+          const key = String(raw.id || d.id).toUpperCase();
+          const prev = byId.get(key);
+          if (!prev || (raw.updatedAt || 0) >= (prev.updatedAt || 0)) {
+            byId.set(key, { ...raw, id: key });
+          }
+        }
+        const list = [...byId.values()].map(raw => decodeSessionFromCloud(raw));
         onData(list);
       },
       err => onError?.(err)
@@ -365,7 +376,7 @@ window.ClubCloud = {
   },
 
   async deleteSession(clubId, sessionId) {
-    await deleteDoc(doc(db, 'clubs', clubId, 'sessions', String(sessionId)));
+    await deleteDoc(doc(db, 'clubs', clubId, 'sessions', String(sessionId).toUpperCase()));
   },
 
   async updateClubSummary(club, sessionList) {

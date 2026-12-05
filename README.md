@@ -89,8 +89,9 @@ The multi-club backend runs on Firebase (Spark free tier):
 - **Firebase Auth:** Email/Password provider (used under the hood with club-scoped identities so organisers only ever enter a Club Name + Admin Password).
 - **Cloud Firestore:** `/clubs/{clubId}` and `/clubs/{clubId}/sessions/{sessionId}`, strictly validated by [firestore.rules](firestore.rules) (public read-only for players; authenticated club-admin-only writes with field whitelists and immutable ownership).
 - **Firebase Hosting:** serves `web/` with SPA routing (`/club/<slug>` → `/index.html`).
+- **Auto-deploy from GitHub:** pushing changes in `web/` to `main` automatically runs `web-check.js` and deploys to https://hampashers.web.app via [.github/workflows/firebase-hosting-merge.yml](.github/workflows/firebase-hosting-merge.yml) (using the `FIREBASE_SERVICE_ACCOUNT_HAMPASHERS` GitHub Actions secret). Pull requests get automatic preview URLs via [.github/workflows/firebase-hosting-pull-request.yml](.github/workflows/firebase-hosting-pull-request.yml).
 
-Deploy updates with the Firebase CLI:
+Deploy updates manually with the Firebase CLI:
 
 ```sh
 npx -y firebase-tools@latest deploy --only hosting,firestore --project hampashers

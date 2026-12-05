@@ -8,10 +8,690 @@ extension Color {
     static let doubles = Color.court
 }
 
-/// The main menu, where the app opens: create a session, the live sessions, past sessions, and everyone who's played.
-struct HomeView: View {
+/// Top-level router matching the web app: Active Clubs directory, Club Home (Player read-only or Admin), or Local Offline Mode.
+struct RootView: View {
     @Binding var sessions: [SessionState]
     var cloud: CloudSync
+
+    var body: some View {
+        ZStack {
+            Group {
+                if cloud.showingClubsDirectory {
+                    ClubsDirectoryView(sessions: $sessions, cloud: cloud)
+                } else if cloud.isPlayerMode {
+                    HomeView(
+                        sessions: Binding(get: { cloud.viewerSessions }, set: { _ in }),
+                        adminSessions: $sessions,
+                        cloud: cloud,
+                        readOnly: true
+                    )
+                    .task(id: cloud.clubId) {
+                        while !Task.isCancelled && cloud.isPlayerMode {
+                            await cloud.refreshViewerSessions()
+                            try? await Task.sleep(nanoseconds: 3_000_000_000)
+                        }
+                    }
+                } else {
+                    HomeView(sessions: $sessions, adminSessions: $sessions, cloud: cloud, readOnly: false)
+                        .task(id: "\(cloud.clubId ?? "")-\(cloud.isAdminMode)") {
+                            while !Task.isCancelled && cloud.isAdminMode && !cloud.showingClubsDirectory {
+                                if let updated = await cloud.pollAdminUpdates(current: sessions) {
+                                    sessions = updated
+                                }
+                                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                            }
+                        }
+                }
+            }
+
+            if !cloud.activeCourtCalls.isEmpty {
+                CourtCallModalOverlay(
+                    calls: cloud.activeCourtCalls,
+                    myName: cloud.alertPlayerName,
+                    onRingAgain: { CourtBellPlayer.shared.ring() },
+                    onDismiss: { cloud.dismissCourtCalls() }
+                )
+                .transition(.opacity)
+                .zIndex(50)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: cloud.activeCourtCalls.isEmpty)
+    }
+}
+
+/// Full-attention modal shown to Players whenever an Admin starts a court, displaying the court(s) and players.
+struct CourtCallModalOverlay: View {
+    let calls: [CourtCallItem]
+    let myName: String
+    let onRingAgain: () -> Void
+    let onDismiss: () -> Void
+    @State private var ringing = false
+
+    private var anyMine: Bool { calls.contains(where: \.isMine) }
+    private var mineKey: String { myName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.6)
+                .ignoresSafeArea()
+                .onTapGesture(perform: onDismiss)
+
+            VStack(spacing: 0) {
+                VStack(spacing: 8) {
+                    ZStack {
+                        Circle().fill(.white.opacity(0.18)).frame(width: 58, height: 58)
+                        Image(systemName: "bell.and.waves.left.and.right.fill")
+                            .font(.title2.bold())
+                            .foregroundStyle(.white)
+                            .rotationEffect(.degrees(ringing ? 12 : -12))
+                            .animation(.easeInOut(duration: 0.25).repeatCount(6, autoreverses: true), value: ringing)
+                    }
+                    Text(anyMine ? "You're Up on Court!" : (calls.count > 1 ? "Courts Started!" : "Court Called!"))
+                        .font(.title2.bold())
+                        .foregroundStyle(.white)
+                    Text(calls.count > 1 ? "\(calls.count) courts are ready to play" : "Head to your court now")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.88))
+                }
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity)
+                .background(LinearGradient(colors: [.playingCourt, Color(red: 0.06, green: 0.18, blue: 0.28)], startPoint: .topLeading, endPoint: .bottomTrailing))
+
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(calls) { call in
+                            VStack(spacing: 0) {
+                                HStack {
+                                    Text(call.courtName).font(.headline.bold())
+                                    Spacer()
+                                    Text("\(call.format.uppercased())\(call.sessionName.isEmpty ? "" : " · \(call.sessionName)")")
+                                        .font(.caption.weight(.bold))
+                                        .opacity(0.9)
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(Color.court)
+
+                                VStack(spacing: 8) {
+                                    teamView(call.teamA)
+                                    Text("VS")
+                                        .font(.caption.weight(.heavy))
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 10).padding(.vertical, 3)
+                                        .background(Color(.tertiarySystemFill), in: Capsule())
+                                    teamView(call.teamB)
+                                }
+                                .padding(16)
+                                .frame(maxWidth: .infinity)
+                                .background(Color(.secondarySystemGroupedBackground))
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                            }
+                        }
+                    }
+                    .padding(16)
+                }
+                .frame(maxHeight: 380)
+
+                HStack(spacing: 12) {
+                    Button {
+                        ringing.toggle()
+                        onRingAgain()
+                    } label: {
+                        Label("Ring Again", systemImage: "bell.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color.court)
+
+                    Button(action: onDismiss) {
+                        Text("Got It")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.court)
+                }
+                .padding(16)
+                .background(Color(.secondarySystemGroupedBackground))
+            }
+            .frame(maxWidth: 460)
+            .background(Color(.systemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .shadow(color: .black.opacity(0.35), radius: 28, y: 12)
+            .padding(20)
+        }
+        .onAppear { ringing = true }
+    }
+
+    private func teamView(_ players: [String]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(Array(players.enumerated()), id: \.offset) { idx, name in
+                if idx > 0 {
+                    Text("&").font(.headline).foregroundStyle(.secondary)
+                }
+                HStack(spacing: 5) {
+                    Text(name).font(.title3.bold())
+                    if !mineKey.isEmpty && name.lowercased() == mineKey {
+                        Text("YOU")
+                            .font(.caption2.weight(.heavy))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.singles, in: Capsule())
+                    }
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+}
+
+/// Player court-call alert settings: All Courts, My Games (filtered by name), or Off, plus Test Ring.
+struct CourtAlertsSheet: View {
+    let sessions: [SessionState]
+    var cloud: CloudSync
+    @Environment(\.dismiss) private var dismiss
+
+    private var playerNames: [String] {
+        Array(Set(sessions.flatMap { $0.players.map(\.name) })).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Alert Mode", selection: Binding(get: { cloud.alertMode }, set: { cloud.alertMode = $0 })) {
+                        ForEach(CourtAlertMode.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if cloud.alertMode == .mine {
+                        Picker("My Name", selection: Binding(get: { cloud.alertPlayerName }, set: { cloud.alertPlayerName = $0 })) {
+                            Text("Choose your name").tag("")
+                            ForEach(playerNames, id: \.self) { name in
+                                Text(name).tag(name)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("When an admin starts a court")
+                } footer: {
+                    Text(cloud.alertMode == .all
+                         ? "Rings and shows a popup whenever any court starts a game."
+                         : cloud.alertMode == .mine
+                         ? "Rings and shows a popup only when your name is called to a court."
+                         : "Court call alerts and ring are muted on this device.")
+                }
+
+                Section {
+                    Button("Test Court Ring & Popup", systemImage: "bell.and.waves.left.and.right") {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            cloud.testCourtCall(sessions: sessions)
+                        }
+                    }
+                } header: {
+                    Text("Sound Check")
+                } footer: {
+                    Text("Plays the court call chime and previews the modal.")
+                }
+            }
+            .navigationTitle("Court Call Alerts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+/// Active Clubs landing screen on iPad — matches hampashers.web.app so users can browse clubs,
+/// enter as Player (View Only) or Admin, create a new club, or open Local Offline Mode.
+struct ClubsDirectoryView: View {
+    @Binding var sessions: [SessionState]
+    var cloud: CloudSync
+    @State private var selectedClub: ClubSummary?
+    @State private var showCreate = false
+    @State private var showHow = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Image("ClubLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 165)
+                        .accessibilityLabel("Hampashers Badminton")
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Active Clubs").font(.title2.bold())
+                                Text("Select a club to watch live as a Player or manage as an Admin.")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button {
+                                Task { await cloud.refreshActiveClubs() }
+                            } label: {
+                                if cloud.loadingClubs {
+                                    ProgressView()
+                                } else {
+                                    Label("Refresh", systemImage: "arrow.clockwise")
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(cloud.loadingClubs)
+                        }
+
+                        if let err = cloud.clubsError {
+                            Label(err, systemImage: "wifi.exclamationmark")
+                                .font(.subheadline).foregroundStyle(.orange)
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                        } else if cloud.loadingClubs && cloud.activeClubs.isEmpty {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("Loading active clubs…").foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 8)
+                        } else if cloud.activeClubs.isEmpty {
+                            Text("No active clubs yet. Create your club below to get started.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
+                                ForEach(cloud.activeClubs) { club in
+                                    clubCard(club)
+                                }
+                            }
+                        }
+                    }
+
+                    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                        GridRow {
+                            directoryTile("Create a Club", "Set a club name and admin password", icon: "plus", tint: .court, prominent: true) {
+                                showCreate = true
+                            }
+                            directoryTile("Local Offline Mode", "Use this iPad only without cloud sync", icon: "ipad", tint: .secondary) {
+                                cloud.enterLocalMode()
+                            }
+                        }
+                        GridRow {
+                            directoryTile("How the App Works", "The queue, matching and levels", icon: "questionmark", tint: .court) {
+                                showHow = true
+                            }
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Shuttle Queue")
+            .task { await cloud.refreshActiveClubs() }
+            .refreshable { await cloud.refreshActiveClubs() }
+            .sheet(item: $selectedClub) { club in
+                EnterClubSheet(club: club, sessions: $sessions, cloud: cloud).capped()
+            }
+            .sheet(isPresented: $showCreate) {
+                CreateClubSheet(sessions: $sessions, cloud: cloud).capped()
+            }
+            .sheet(isPresented: $showHow) { HowItWorksSheet().capped() }
+        }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+    }
+
+    private func relativeTime(_ ms: Int64) -> String {
+        guard ms > 0 else { return "" }
+        let mins = max(0, Int((Date().timeIntervalSince1970 * 1000 - Double(ms)) / 60000))
+        if mins < 1 { return "just now" }
+        if mins < 60 { return "\(mins) min ago" }
+        let hrs = mins / 60
+        if hrs < 24 { return "\(hrs) hr ago" }
+        return Date(timeIntervalSince1970: Double(ms) / 1000).formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    private func clubCard(_ club: ClubSummary) -> some View {
+        let hasLive = club.activeSessionCount > 0
+        return Button { selectedClub = club } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(club.name).font(.title3.bold()).foregroundStyle(.primary).lineLimit(1)
+                    Spacer()
+                    if hasLive {
+                        HStack(spacing: 5) {
+                            Circle().fill(Color.court).frame(width: 7, height: 7)
+                            Text(club.liveSessionTitle ?? "^[\(club.activeSessionCount) live](inflect: true)")
+                                .font(.caption.weight(.bold)).foregroundStyle(Color.court)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Color.court.opacity(0.14), in: Capsule())
+                    } else {
+                        Text("View Club")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(Color(.tertiarySystemFill), in: Capsule())
+                    }
+                }
+                Text(hasLive
+                     ? "^[\(club.activeSessionCount) live session](inflect: true) · Updated \(relativeTime(club.updatedAt))"
+                     : (club.updatedAt > 0 ? "No live session · Last active \(relativeTime(club.updatedAt))" : "Tap to enter as Player or Admin"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .strokeBorder(hasLive ? Color.court.opacity(0.45) : Color.primary.opacity(0.08), lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func directoryTile(_ title: String, _ detail: String, icon: String, tint: Color, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: icon)
+                    .font(.title2.weight(prominent ? .bold : .regular))
+                    .foregroundStyle(prominent ? .white : tint)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(prominent ? .white.opacity(0.2) : tint.opacity(0.15)))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.title3.bold())
+                    Text(detail).font(.subheadline).foregroundStyle(prominent ? .white.opacity(0.85) : .secondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(prominent ? .white : .primary)
+            .padding(20)
+            .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity, alignment: .leading)
+            .background(prominent ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)),
+                        in: RoundedRectangle(cornerRadius: 18))
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Modal chooser when tapping a club: Enter as Player (View Only) or Enter as Admin (password).
+struct EnterClubSheet: View {
+    let club: ClubSummary
+    @Binding var sessions: [SessionState]
+    var cloud: CloudSync
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var busy = false
+    @State private var errorMessage: String?
+
+    private var alreadyAdmin: Bool { cloud.clubId == club.slug && cloud.hasAdminCredentials }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Button {
+                        Task {
+                            busy = true; errorMessage = nil
+                            do {
+                                try await cloud.enterAsPlayer(club)
+                                dismiss()
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                            busy = false
+                        }
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "person.3.fill")
+                                .font(.title3)
+                                .foregroundStyle(.white)
+                                .frame(width: 44, height: 44)
+                                .background(Circle().fill(Color.court))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Enter as Player").font(.headline).foregroundStyle(.primary)
+                                Text("View live courts, queue, and standings only (no controls)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if busy { ProgressView() } else { Image(systemName: "chevron.forward").foregroundStyle(.secondary) }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .disabled(busy)
+                } header: {
+                    Text(club.activeSessionCount > 0
+                         ? "^[\(club.activeSessionCount) live session](inflect: true)\(club.liveSessionTitle.map { " · \($0)" } ?? "")"
+                         : "No live session right now")
+                }
+
+                if alreadyAdmin {
+                    Section("Enter as Admin") {
+                        Button {
+                            cloud.continueAsSignedAdmin(for: club.slug)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "lock.open.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.green)
+                                    .frame(width: 44, height: 44)
+                                    .background(Circle().fill(Color.green.opacity(0.15)))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Continue as Admin").font(.headline).foregroundStyle(.primary)
+                                    Text("Signed in on this iPad · full control + offline sync")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.forward").foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                } else {
+                    Section {
+                        SecureField("Club Admin Password", text: $password)
+                        Button {
+                            Task {
+                                busy = true; errorMessage = nil
+                                do {
+                                    var updated = sessions
+                                    try await cloud.connectClub(slug: club.slug, password: password, sessions: &updated)
+                                    sessions = updated
+                                    dismiss()
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                }
+                                busy = false
+                            }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if busy { ProgressView() } else { Label("Unlock Admin Controls", systemImage: "lock.fill").fontWeight(.semibold) }
+                                Spacer()
+                            }
+                        }
+                        .disabled(busy || password.isEmpty)
+                    } header: {
+                        Text("Enter as Admin")
+                    } footer: {
+                        Text("Admins can start/finish games, edit players, run offline, and auto-sync to hampashers.web.app.")
+                    }
+                }
+
+                if let err = errorMessage {
+                    Section { Text(err).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle(club.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+/// Create a brand-new club directly from the Active Clubs screen on iPad.
+struct CreateClubSheet: View {
+    @Binding var sessions: [SessionState]
+    var cloud: CloudSync
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var slugInput = ""
+    @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var uploadExisting = false
+    @State private var busy = false
+    @State private var errorMessage: String?
+
+    private var computedSlug: String {
+        FirebaseClubConfig.slugify(slugInput.trimmingCharacters(in: .whitespaces).isEmpty ? name : slugInput)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Club Name (e.g. Hampashers)", text: $name)
+                    TextField("Club URL Name (optional)", text: $slugInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    if !computedSlug.isEmpty {
+                        LabeledContent("Web link") {
+                            Text("hampashers.web.app/club/\(computedSlug)")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Club")
+                }
+
+                Section {
+                    SecureField("Admin Password (min 6 characters)", text: $password)
+                    SecureField("Confirm Admin Password", text: $confirmPassword)
+                } header: {
+                    Text("Admin Password")
+                } footer: {
+                    Text("Anyone can view your club live as a Player with no password. Only people with this password can enter as Admin on web or iPad.")
+                }
+
+                if !sessions.isEmpty {
+                    Section {
+                        Toggle("Upload this iPad's \(sessions.count) local session\(sessions.count == 1 ? "" : "s")", isOn: $uploadExisting)
+                    } footer: {
+                        Text("Turn off to start the new club with a clean slate.")
+                    }
+                }
+
+                if let err = errorMessage {
+                    Section { Text(err).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle("Create a Club")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(busy ? "Creating…" : "Create") {
+                        Task {
+                            busy = true; errorMessage = nil
+                            do {
+                                guard password == confirmPassword else {
+                                    throw NSError(domain: "CloudSync", code: 1, userInfo: [NSLocalizedDescriptionKey: "Passwords do not match."])
+                                }
+                                if !uploadExisting { sessions = [] }
+                                try await cloud.createClub(name: name, slug: computedSlug, password: password, sessions: sessions, uploadExisting: uploadExisting)
+                                dismiss()
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                            busy = false
+                        }
+                    }
+                    .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty || !FirebaseClubConfig.isValidSlug(computedSlug) || password.count < 6 || password != confirmPassword)
+                }
+            }
+        }
+    }
+}
+
+/// Prompts for the current club's admin password when switching from Player (View Only) to Admin mode.
+struct AdminUnlockSheet: View {
+    @Binding var adminSessions: [SessionState]
+    var cloud: CloudSync
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var busy = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let slug = cloud.clubId, cloud.hasAdminCredentials {
+                    Section {
+                        Button("Switch Back to Admin Mode", systemImage: "lock.open.fill") {
+                            cloud.continueAsSignedAdmin(for: slug)
+                            dismiss()
+                        }
+                        .fontWeight(.semibold)
+                    } footer: {
+                        Text("This iPad is already signed in as admin for \(cloud.clubName ?? slug).")
+                    }
+                } else {
+                    Section {
+                        SecureField("Club Admin Password", text: $password)
+                        Button {
+                            guard let slug = cloud.clubId else { return }
+                            Task {
+                                busy = true; errorMessage = nil
+                                do {
+                                    var updated = adminSessions
+                                    try await cloud.connectClub(slug: slug, password: password, sessions: &updated)
+                                    adminSessions = updated
+                                    dismiss()
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                }
+                                busy = false
+                            }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if busy { ProgressView() } else { Label("Unlock Admin Controls", systemImage: "lock.fill").fontWeight(.semibold) }
+                                Spacer()
+                            }
+                        }
+                        .disabled(busy || password.isEmpty)
+                    } header: {
+                        Text("Admin Password")
+                    } footer: {
+                        Text("Enter \(cloud.clubName ?? "this club")'s admin password to control courts, queue, and sessions.")
+                    }
+                }
+                if let err = errorMessage {
+                    Section { Text(err).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle("Admin · \(cloud.clubName ?? "")")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+/// The club/local home menu: create a session, live sessions, past sessions, and everyone who's played.
+struct HomeView: View {
+    @Binding var sessions: [SessionState]
+    var adminSessions: Binding<[SessionState]>? = nil
+    var cloud: CloudSync
+    var readOnly: Bool = false
     @State private var open: UUID?
     @State private var exporting = false
     @State private var importing = false
@@ -19,10 +699,12 @@ struct HomeView: View {
     @State private var showAllPlayers = false
     @State private var showHow = false
     @State private var showCloud = false
+    @State private var showAdminUnlock = false
+    @State private var showAlerts = false
     @State private var deleting: SessionState?
 
     private var allPlayersSubtitle: LocalizedStringKey {
-        let reg = SessionState.registry(sessions), checks = reg.filter { $0.check != nil }.count
+        let reg = SessionState.registry(sessions), checks = readOnly ? 0 : reg.filter { $0.check != nil }.count
         return checks > 0 ? "^[\(reg.count) player](inflect: true) across all sessions · ^[\(checks) level check](inflect: true)"
                           : "^[\(reg.count) player](inflect: true) across all sessions"
     }
@@ -41,22 +723,36 @@ struct HomeView: View {
                         .accessibilityLabel("Hampashers Badminton")
                     // Two columns with each row's tiles the same height, however the text wraps.
                     Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                        GridRow {
-                            tile("Create New Session", "Name, courts, length and players", icon: "plus", tint: .court, prominent: true) { creating = true }
-                            tile("All Players", allPlayersSubtitle,
-                                 icon: "person.3", tint: .court) { showAllPlayers = true }
-                        }
-                        GridRow {
-                            tile(cloud.statusTitle, LocalizedStringKey(cloud.statusDetail),
-                                 icon: !cloud.isConnected ? "icloud" : !cloud.isOnline ? "icloud.slash" : cloud.pendingCount > 0 ? "icloud.and.arrow.up" : "checkmark.icloud",
-                                 tint: cloud.isConnected && !cloud.isOnline ? .orange : .court) { showCloud = true }
-                            tile("How the App Works", "The queue, matching and levels", icon: "questionmark", tint: .court) { showHow = true }
+                        if readOnly {
+                            GridRow {
+                                tile("All Players", allPlayersSubtitle,
+                                     icon: "person.3", tint: .court) { showAllPlayers = true }
+                                tile("How the App Works", "The queue, matching and levels", icon: "questionmark", tint: .court) { showHow = true }
+                            }
+                        } else {
+                            GridRow {
+                                tile("Create New Session", "Name, courts, length and players", icon: "plus", tint: .court, prominent: true) { creating = true }
+                                tile("All Players", allPlayersSubtitle,
+                                     icon: "person.3", tint: .court) { showAllPlayers = true }
+                            }
+                            GridRow {
+                                tile(cloud.statusTitle, LocalizedStringKey(cloud.statusDetail),
+                                     icon: !cloud.isConnected ? "icloud" : !cloud.isOnline ? "icloud.slash" : cloud.pendingCount > 0 ? "icloud.and.arrow.up" : "checkmark.icloud",
+                                     tint: cloud.isConnected && !cloud.isOnline ? .orange : .court) { showCloud = true }
+                                tile("How the App Works", "The queue, matching and levels", icon: "questionmark", tint: .court) { showHow = true }
+                            }
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Live Sessions").font(.title2.bold())
-                        if live.isEmpty {
-                            Text("No live sessions. Create one to start.").foregroundStyle(.secondary)
+                        if readOnly && cloud.loadingViewerSessions && sessions.isEmpty {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("Loading live sessions…").foregroundStyle(.secondary)
+                            }
+                        } else if live.isEmpty {
+                            Text(readOnly ? "No live sessions right now. Check back when club night starts." : "No live sessions. Create one to start.")
+                                .foregroundStyle(.secondary)
                         }
                         Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                             ForEach(Array(stride(from: 0, to: live.count, by: 2)), id: \.self) { i in
@@ -83,22 +779,63 @@ struct HomeView: View {
                 .padding(16)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Shuttle Queue")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Export Data Code", systemImage: "doc.on.doc") { exporting = true }; Button("Import Data Code", systemImage: "doc.on.clipboard") { importing = true } } label: { Label("Data", systemImage: "arrow.up.arrow.down") } } }
+            .navigationTitle(cloud.clubName ?? "Shuttle Queue")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { cloud.openClubsDirectory() } label: {
+                        Label("Clubs", systemImage: "chevron.backward").labelStyle(.titleAndIcon)
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if readOnly {
+                        HStack(spacing: 5) {
+                            Circle().fill(Color.court).frame(width: 7, height: 7)
+                            Text("Player · View Only").font(.caption.weight(.bold)).foregroundStyle(Color.court)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Color.court.opacity(0.14), in: Capsule())
+                        Button("Alerts", systemImage: cloud.alertMode == .off ? "bell.slash" : "bell.fill") { showAlerts = true }
+                            .buttonStyle(.bordered)
+                        Button("Admin") { showAdminUnlock = true }
+                            .buttonStyle(.bordered)
+                    } else {
+                        if cloud.isAdminMode {
+                            Button("Player View", systemImage: "eye") { cloud.switchToPlayerPreview() }
+                                .buttonStyle(.bordered)
+                        }
+                        Menu {
+                            Button("Export Data Code", systemImage: "doc.on.doc") { exporting = true }
+                            Button("Import Data Code", systemImage: "doc.on.clipboard") { importing = true }
+                        } label: {
+                            Label("Data", systemImage: "arrow.up.arrow.down")
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: $exporting) { ExportCodeSheet(sessions: sessions).capped() }
             .sheet(isPresented: $importing) { ImportCodeSheet(sessions: $sessions).capped() }
+            .sheet(isPresented: $showAdminUnlock) {
+                AdminUnlockSheet(adminSessions: adminSessions ?? $sessions, cloud: cloud).capped()
+            }
+            .sheet(isPresented: $showAlerts) {
+                CourtAlertsSheet(sessions: sessions, cloud: cloud).capped()
+            }
             .navigationDestination(item: $open) { id in
                 ContentView(s: binding(id), others: sessions.filter { $0.id != id },
-                            onRename: { old, new in SessionState.editEverywhere(name: old, to: new, in: &sessions, except: id) },
+                            readOnly: readOnly,
+                            onAlerts: { showAlerts = true },
+                            onAdminUnlock: { showAdminUnlock = true },
+                            onRename: { old, new in if !readOnly { SessionState.editEverywhere(name: old, to: new, in: &sessions, except: id) } },
                             onLeave: { open = nil },
                             onDelete: {
+                                guard !readOnly else { return }
                                 open = nil
                                 // ponytail: removed after the pop, so the dashboard doesn't flash empty on its way out
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { sessions.removeAll { $0.id == id } }
                             })
             }
             .sheet(isPresented: $creating) { NewSessionSheet(sessions: $sessions) { open = $0 }.capped() }
-            .sheet(isPresented: $showAllPlayers) { AllPlayersSheet(sessions: $sessions).capped() }
+            .sheet(isPresented: $showAllPlayers) { AllPlayersSheet(sessions: $sessions, readOnly: readOnly).capped() }
             .sheet(isPresented: $showHow) { HowItWorksSheet().capped() }
             .sheet(isPresented: $showCloud) { CloudSyncSheet(sessions: $sessions, cloud: cloud).capped() }
             .confirmationDialog("Delete \(deleting?.title ?? "this session")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -117,7 +854,7 @@ struct HomeView: View {
     /// A live session or the open one's data, looked up by id so other sessions can change around it.
     private func binding(_ id: UUID) -> Binding<SessionState> {
         Binding(get: { sessions.first { $0.id == id } ?? SessionState(id: id) },
-                set: { v in if let i = sessions.firstIndex(where: { $0.id == id }) { sessions[i] = v } })
+                set: { v in if !readOnly, let i = sessions.firstIndex(where: { $0.id == id }) { sessions[i] = v } })
     }
 
     private func liveCard(_ x: SessionState) -> some View {
@@ -145,7 +882,11 @@ struct HomeView: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .contextMenu { Button("Delete Session", systemImage: "trash", role: .destructive) { deleting = x } }
+        .contextMenu {
+            if !readOnly {
+                Button("Delete Session", systemImage: "trash", role: .destructive) { deleting = x }
+            }
+        }
     }
 
     private func pastRow(_ x: SessionState) -> some View {
@@ -164,10 +905,12 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button("Reopen Session", systemImage: "arrow.uturn.backward") {
-                if let i = sessions.firstIndex(where: { $0.id == x.id }) { sessions[i].reopen() }
+            if !readOnly {
+                Button("Reopen Session", systemImage: "arrow.uturn.backward") {
+                    if let i = sessions.firstIndex(where: { $0.id == x.id }) { sessions[i].reopen() }
+                }
+                Button("Delete Session", systemImage: "trash", role: .destructive) { deleting = x }
             }
-            Button("Delete Session", systemImage: "trash", role: .destructive) { deleting = x }
         }
     }
 
@@ -428,6 +1171,9 @@ struct SettingsSheet: View {
 struct ContentView: View {
     @Binding var s: SessionState
     let others: [SessionState] // every other session, for players from earlier sessions
+    var readOnly: Bool = false
+    var onAlerts: () -> Void = {}
+    var onAdminUnlock: () -> Void = {}
     var onRename: (_ old: String, _ new: String) -> Void = { _, _ in } // keeps a renamed player one person across sessions
     var onLeave: () -> Void = {}
     var onDelete: () -> Void = {}
@@ -439,6 +1185,7 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showStandings = ProcessInfo.processInfo.arguments.contains("-standings") // test launches open it directly
     @State private var showSessionPlayers = false
+    @State private var showHow = false
     @State private var showAddPlayer = false
     @State private var removing: Player?
     @State private var finishing: Court?
@@ -479,9 +1226,9 @@ struct ContentView: View {
                 }
             }
         }
-        .onAppear { s.refreshSchedule() }
+        .onAppear { if !readOnly { s.refreshSchedule() } }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { tick in
-                s.refreshSchedule()
+                if !readOnly { s.refreshSchedule() }
                 if (s.scheduled ?? []).contains(where: { !s.scheduledDone($0) && !s.scheduledPlaying($0) }) { scheduleTick = tick }
             }
         .navigationTitle(s.title)
@@ -492,23 +1239,39 @@ struct ContentView: View {
                 Button { dismiss() } label: { Label("Menu", systemImage: "chevron.backward").labelStyle(.titleAndIcon) }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Settings", systemImage: "gearshape") { showSettings = true }
-                Menu("Players", systemImage: "person.badge.plus") {
-                    Button("New Player", systemImage: "person.badge.plus") { showAddPlayer = true }.disabled(s.tournament != nil)
-                    Button("From Earlier Sessions", systemImage: "clock.arrow.circlepath") { showReturning = true }.disabled(s.tournament != nil)
-                    Button("Session Players", systemImage: "person.2") { showSessionPlayers = true }
+                if readOnly {
+                    HStack(spacing: 5) {
+                        Circle().fill(Color.court).frame(width: 7, height: 7)
+                        Text("View Only").font(.caption.weight(.bold)).foregroundStyle(Color.court)
+                    }
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(Color.court.opacity(0.14), in: Capsule())
+                    Button("Court Alerts", systemImage: "bell.fill") { onAlerts() }
+                    Button("Players", systemImage: "person.2") { showSessionPlayers = true }
+                    Button("Standings", systemImage: "trophy") { showStandings = true }
+                    Button("How It Works", systemImage: "questionmark.circle") { showHow = true }
+                    Button("Admin") { onAdminUnlock() }
+                        .buttonStyle(.bordered)
+                } else {
+                    Button("Settings", systemImage: "gearshape") { showSettings = true }
+                    Menu("Players", systemImage: "person.badge.plus") {
+                        Button("New Player", systemImage: "person.badge.plus") { showAddPlayer = true }.disabled(s.tournament != nil)
+                        Button("From Earlier Sessions", systemImage: "clock.arrow.circlepath") { showReturning = true }.disabled(s.tournament != nil)
+                        Button("Session Players", systemImage: "person.2") { showSessionPlayers = true }
+                    }
+                    Button("Standings", systemImage: "trophy") { showStandings = true }
+                    Button(textSize >= .xxLarge ? "Start All" : "Start Ready Courts") { s.fillAll(shown: next) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(next.isEmpty || !s.isLive)
+                        .accessibilityLabel("Start all ready courts")
                 }
-                Button("Standings", systemImage: "trophy") { showStandings = true }
-                Button(textSize >= .xxLarge ? "Start All" : "Start Ready Courts") { s.fillAll(shown: next) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(next.isEmpty || !s.isLive)
-                    .accessibilityLabel("Start all ready courts")
             }
         }
         .sheet(isPresented: $showSettings) { SettingsSheet(s: $s, others: others, onEnd: onLeave, onDelete: onDelete).capped() }
-        .fullScreenCover(isPresented: $showStandings) { StandingsSheet(s: $s).capped() }
+        .sheet(isPresented: $showHow) { HowItWorksSheet().capped() }
+        .fullScreenCover(isPresented: $showStandings) { StandingsSheet(s: $s, readOnly: readOnly).capped() }
         .sheet(isPresented: $showSessionPlayers) {
-            SessionPlayersSheet(s: $s, past: others) { p, name, level, pref, paused, present in save(p, name: name, level: level, pref: pref, paused: paused, present: present) }.capped()
+            SessionPlayersSheet(s: $s, past: others, readOnly: readOnly) { p, name, level, pref, paused, present in save(p, name: name, level: level, pref: pref, paused: paused, present: present) }.capped()
         }
         .sheet(isPresented: $showReturning) { ReturningPlayersSheet(s: $s, past: others).capped() }
         .sheet(isPresented: $showAddPlayer) { AddPlayerSheet(s: $s).capped() }
@@ -541,7 +1304,7 @@ struct ContentView: View {
     private func courtsArea(_ next: [UUID: Pairing], width: CGFloat) -> some View {
         ScrollView {
             if s.ended != nil {
-                Label("Ended \(s.endedLabel). Reopen it in Session Settings to play.", systemImage: "flag.checkered")
+                Label("Ended \(s.endedLabel).\(readOnly ? "" : " Reopen it in Session Settings to play.")", systemImage: "flag.checkered")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
@@ -563,7 +1326,8 @@ struct ContentView: View {
             ?? slots.map { m in (m[..<half].compactMap { $0 }.compactMap(s.player), m[half...].compactMap { $0 }.compactMap(s.player)) }
             ?? next.map { ($0.a, $0.b) }
         let t = s.tournament
-        let tap: ((Player) -> Void)? = slots != nil ? { _ in choosing = c }
+        let tap: ((Player) -> Void)? = readOnly ? nil
+            : slots != nil ? { _ in choosing = c }
             : t == nil && next != nil && next?.scheduled == nil ? { p in replacing = ReplaceTarget(courtID: c.id, courtName: c.name, out: p) } : nil
         let format = t?.format ?? c.format
         let gameLabel = (c.match?.tournamentMatch ?? next?.match).flatMap { id in t.map { $0.matches[id].label } }
@@ -577,8 +1341,8 @@ struct ContentView: View {
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     .background((c.match != nil ? Color.playingCourt : Color.court).opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
                 Spacer()
-                if let t {
-                    Text(t.format.rawValue.capitalized).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                if t != nil || readOnly {
+                    Text(format.rawValue.capitalized).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 } else {
                     Picker("Format", selection: court.format) {
                         ForEach(Format.allCases, id: \.self) { f in
@@ -589,27 +1353,29 @@ struct ContentView: View {
                     .frame(width: 110)
                     .disabled(c.match != nil || scheduled != nil)
                 }
-                Menu {
-                    if c.match != nil {
-                        Button("Undo Start", systemImage: "arrow.uturn.backward") { s.undoStart(c.id) }
-                    } else if let scheduled {
-                        Button("Postpone 10 min", systemImage: "clock.arrow.circlepath") { s.postponeScheduled(scheduled.id) }
-                        Button("Cancel Request", systemImage: "xmark", role: .destructive) { s.cancelScheduled(scheduled.id) }
-                    } else if t == nil {
-                        Button("Choose Players", systemImage: "hand.point.up.left") { if c.manual == nil { s.setManual(true, on: c.id) }; choosing = c }
-                        if c.manual != nil { Button("Back to Automatic", systemImage: "wand.and.stars") { s.setManual(false, on: c.id) } }
+                if !readOnly {
+                    Menu {
+                        if c.match != nil {
+                            Button("Undo Start", systemImage: "arrow.uturn.backward") { s.undoStart(c.id) }
+                        } else if let scheduled {
+                            Button("Postpone 10 min", systemImage: "clock.arrow.circlepath") { s.postponeScheduled(scheduled.id) }
+                            Button("Cancel Request", systemImage: "xmark", role: .destructive) { s.cancelScheduled(scheduled.id) }
+                        } else if t == nil {
+                            Button("Choose Players", systemImage: "hand.point.up.left") { if c.manual == nil { s.setManual(true, on: c.id) }; choosing = c }
+                            if c.manual != nil { Button("Back to Automatic", systemImage: "wand.and.stars") { s.setManual(false, on: c.id) } }
+                        }
+                        Button("Remove \(c.name)", systemImage: "trash", role: .destructive) { removingCourt = c }
+                        .disabled(c.match != nil || scheduled != nil)
+                    } label: {
+                        Image(systemName: "ellipsis.circle").font(.title3).padding(.leading, 4)
                     }
-                    Button("Remove \(c.name)", systemImage: "trash", role: .destructive) { removingCourt = c }
-                    .disabled(c.match != nil || scheduled != nil)
-                } label: {
-                    Image(systemName: "ellipsis.circle").font(.title3).padding(.leading, 4)
-                }
-                .accessibilityLabel("\(c.name) options")
-                .confirmationDialog("Remove \(c.name)?", isPresented: Binding(get: { removingCourt?.id == c.id }, set: { if !$0 { removingCourt = nil } }),
-                                    titleVisibility: .visible) {
-                    Button("Remove \(c.name)", role: .destructive) { if s.scheduledOnCourt(c.id) == nil { s.courts.removeAll { $0.id == c.id } } }
-                } message: {
-                    Text("Its games stay in Match History.")
+                    .accessibilityLabel("\(c.name) options")
+                    .confirmationDialog("Remove \(c.name)?", isPresented: Binding(get: { removingCourt?.id == c.id }, set: { if !$0 { removingCourt = nil } }),
+                                        titleVisibility: .visible) {
+                        Button("Remove \(c.name)", role: .destructive) { if s.scheduledOnCourt(c.id) == nil { s.courts.removeAll { $0.id == c.id } } }
+                    } message: {
+                        Text("Its games stay in Match History.")
+                    }
                 }
             }
             .padding(.horizontal)
@@ -617,7 +1383,8 @@ struct ContentView: View {
             // Edge to edge inside the card, so the court gets the full width
             CourtDrawing(format: format, teams: teams, isPreview: c.match == nil, rallyID: c.id.uuidString, rallySince: c.match?.start, streak: { s.streak($0) },
                          onTap: tap,
-                         locked: c.locked, onLock: t == nil && next != nil && slots == nil && next?.scheduled == nil ? { side in s.lock(c.locked == side ? nil : side, on: c.id) } : nil)
+                         locked: readOnly ? nil : c.locked,
+                         onLock: !readOnly && t == nil && next != nil && slots == nil && next?.scheduled == nil ? { side in s.lock(c.locked == side ? nil : side, on: c.id) } : nil)
 
             HStack {
                 if let m = c.match {
@@ -626,15 +1393,17 @@ struct ContentView: View {
                     }
                     .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Finish Game") { finishing = c }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.blue) // Finish stays distinct from the cyan Start action
-                        .confirmationDialog("Who won on \(c.name)?", isPresented: Binding(get: { finishing?.id == c.id }, set: { if !$0 { finishing = nil } }),
-                                            titleVisibility: .visible) {
-                            Button(names(m.teamA)) { s.finish(c.id, winner: 0) }
-                            Button(names(m.teamB)) { s.finish(c.id, winner: 1) }
-                            Button("Cancel Game (no result)") { s.finish(c.id, winner: nil) }
-                        }
+                    if !readOnly {
+                        Button("Finish Game") { finishing = c }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.blue) // Finish stays distinct from the cyan Start action
+                            .confirmationDialog("Who won on \(c.name)?", isPresented: Binding(get: { finishing?.id == c.id }, set: { if !$0 { finishing = nil } }),
+                                                titleVisibility: .visible) {
+                                Button(names(m.teamA)) { s.finish(c.id, winner: 0) }
+                                Button(names(m.teamB)) { s.finish(c.id, winner: 1) }
+                                Button("Cancel Game (no result)") { s.finish(c.id, winner: nil) }
+                            }
+                    }
                 } else {
                     let short = format.needed - s.eligible(format).count, missing = slots?.filter { $0 == nil }.count ?? 0
                     Text(slots != nil ? (missing > 0 ? "Choose \(missing) more" : "Next up · by hand")
@@ -645,13 +1414,15 @@ struct ContentView: View {
                         // The note takes what's left and never pushes the buttons: at most two lines, then it shrinks or trims.
                         .lineLimit(2).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if slots != nil {
-                        Button("Choose Players", systemImage: "hand.point.up.left") { choosing = c }.labelStyle(.iconOnly).buttonStyle(.bordered).fixedSize()
-                    } else if t == nil, let next, next.options > 1 { shuffleButton(c, singles: next.format == .singles).fixedSize() }
-                    Button("Start \(format.rawValue.capitalized)") { s.fill(c.id, shown: next) }
-                        .buttonStyle(.borderedProminent)
-                        .fixedSize()
-                        .disabled(next == nil || !s.isLive)
+                    if !readOnly {
+                        if slots != nil {
+                            Button("Choose Players", systemImage: "hand.point.up.left") { choosing = c }.labelStyle(.iconOnly).buttonStyle(.bordered).fixedSize()
+                        } else if t == nil, let next, next.options > 1 { shuffleButton(c, singles: next.format == .singles).fixedSize() }
+                        Button("Start \(format.rawValue.capitalized)") { s.fill(c.id, shown: next) }
+                            .buttonStyle(.borderedProminent)
+                            .fixedSize()
+                            .disabled(next == nil || !s.isLive)
+                    }
                 }
             }
             .font(.subheadline)
@@ -708,7 +1479,7 @@ struct ContentView: View {
             Section {
                 let q = s.queue
                 if q.isEmpty {
-                    Text(s.players.contains { $0.away == true } ? "Tap Here as players arrive." : "Add players as they arrive.").foregroundStyle(.secondary)
+                    Text(readOnly ? "No players currently in the queue." : (s.players.contains { $0.away == true } ? "Tap Here as players arrive." : "Add players as they arrive.")).foregroundStyle(.secondary)
                 }
                 ForEach(Array(q.enumerated()), id: \.element.id) { i, p in
                     queueRow(p, position: p.paused ? nil : q[..<i].filter { !$0.paused }.count + 1)
@@ -732,20 +1503,20 @@ struct ContentView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
-                            .onTapGesture { editing = p }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityHint("Edit player")
-                            Button("Here") { s.arrive(p.id) }
-                                .buttonStyle(.bordered).tint(Color.court)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .frame(minHeight: 44)
-                                .accessibilityLabel("\(p.name) is here")
+                            .onTapGesture { if !readOnly { editing = p } }
+                            if !readOnly {
+                                Button("Here") { s.arrive(p.id) }
+                                    .buttonStyle(.bordered).tint(Color.court)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .frame(minHeight: 44)
+                                    .accessibilityLabel("\(p.name) is here")
+                            }
                         }
                     }
                 } header: {
                     Text("Not Here Yet · \(away.count)")
                 } footer: {
-                    Text("Tap Here when they arrive. Before the first game they line up in the order they arrive; after that, like a late arrival.")
+                    Text(readOnly ? "Players who have not arrived yet." : "Tap Here when they arrive. Before the first game they line up in the order they arrive; after that, like a late arrival.")
                 }
             }
             }
@@ -755,7 +1526,7 @@ struct ContentView: View {
 
     private func queueRow(_ p: Player, position: Int?) -> some View {
         HStack(spacing: 10) {
-            // Tap the player to edit their name or rating.
+            // Tap the player to edit their name or level (Admin only).
             HStack(spacing: 10) {
                 Group {
                     if let position { Text("\(position)") } else { Image(systemName: "pause.circle") }
@@ -779,19 +1550,21 @@ struct ContentView: View {
                 Spacer(minLength: 4)
             }
             .contentShape(Rectangle())
-            .onTapGesture { editing = p }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Edit name or level")
-            Menu { playerActions(p) } label: {
-                Image(systemName: "ellipsis")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            .onTapGesture { if !readOnly { editing = p } }
+            if !readOnly {
+                Menu { playerActions(p) } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Actions for \(p.name)")
             }
-            .accessibilityLabel("Actions for \(p.name)")
         }
         .opacity(p.paused ? 0.5 : 1)
         // Press and hold: a narrow column makes swipes easy to overshoot into Remove.
-        .contextMenu { playerActions(p) }
+        .contextMenu {
+            if !readOnly { playerActions(p) }
+        }
     }
 
     @ViewBuilder private func playerActions(_ p: Player) -> some View {
@@ -1094,6 +1867,7 @@ struct ReturningPlayersSheet: View {
 
 struct StandingsSheet: View {
     @Binding var s: SessionState
+    var readOnly: Bool = false
     @Environment(\.dismiss) private var dismiss
     @State private var tab = "Standings"
     @State private var editingGame: Int? // index into results
@@ -1294,8 +2068,7 @@ struct StandingsSheet: View {
         if s.results.isEmpty { Text("Finished games show up here.").foregroundStyle(.secondary) }
         ForEach(s.results.indices.reversed(), id: \.self) { i in
             let r = s.results[i]
-            Button { editingGame = i } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            let rowContent = VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(r.teamA.count == 1 ? "SINGLES" : "DOUBLES")
                         .font(.caption2.weight(.bold))
@@ -1316,23 +2089,28 @@ struct StandingsSheet: View {
             }
             .padding(.vertical, 2)
             .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Edit this game")
-            .confirmationDialog("Game \(i + 1): \(names(r.teamA)) vs \(names(r.teamB))", isPresented: Binding(get: { editingGame == i }, set: { if !$0 { editingGame = nil } }),
-                                titleVisibility: .visible) {
-                // A tournament game's winner moved the bracket on, so only a queue game's result can change.
-                if r.tournamentLabel == nil {
-                    if r.winner != 0 { Button("\(names(r.teamA)) won") { s.setWinner(i, 0) } }
-                    if r.winner != 1 { Button("\(names(r.teamB)) won") { s.setWinner(i, 1) } }
-                    if r.winner != nil { Button("Cancelled (no result)") { s.setWinner(i, nil) } }
+
+            if readOnly {
+                rowContent
+            } else {
+                Button { editingGame = i } label: { rowContent }
+                .buttonStyle(.plain)
+                .accessibilityHint("Edit this game")
+                .confirmationDialog("Game \(i + 1): \(names(r.teamA)) vs \(names(r.teamB))", isPresented: Binding(get: { editingGame == i }, set: { if !$0 { editingGame = nil } }),
+                                    titleVisibility: .visible) {
+                    // A tournament game's winner moved the bracket on, so only a queue game's result can change.
+                    if r.tournamentLabel == nil {
+                        if r.winner != 0 { Button("\(names(r.teamA)) won") { s.setWinner(i, 0) } }
+                        if r.winner != 1 { Button("\(names(r.teamB)) won") { s.setWinner(i, 1) } }
+                        if r.winner != nil { Button("Cancelled (no result)") { s.setWinner(i, nil) } }
+                    }
+                    Button("Delete Game", role: .destructive) { s.deleteResult(at: i) }
+                } message: {
+                    Text("Standings are corrected to match.")
                 }
-                Button("Delete Game", role: .destructive) { s.deleteResult(at: i) }
-            } message: {
-                Text("Standings are corrected to match.")
-            }
-            .swipeActions {
-                Button("Delete", systemImage: "trash", role: .destructive) { s.deleteResult(at: i) }
+                .swipeActions {
+                    Button("Delete", systemImage: "trash", role: .destructive) { s.deleteResult(at: i) }
+                }
             }
         }
     }
@@ -1716,6 +2494,7 @@ struct ArenaBackdrop: View {
 /// Everyone ever registered in the app, across all sessions, with their latest rating and totals.
 struct AllPlayersSheet: View {
     @Binding var sessions: [SessionState]
+    var readOnly: Bool = false
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     @State private var editing: SessionState.Registered?
@@ -1734,8 +2513,7 @@ struct AllPlayersSheet: View {
             List {
                 if all.isEmpty { Text("No players yet.").foregroundStyle(.secondary) }
                 ForEach(shown) { r in
-                    Button { editing = r } label: {
-                    HStack(spacing: 12) {
+                    let row = HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.body.weight(.semibold))
                             Text("\(r.sessions) session\(r.sessions == 1 ? "" : "s") · \(r.played) played · \(r.won) won · last \(r.lastSeen.formatted(.dateTime.month(.abbreviated).day()))")
@@ -1743,7 +2521,7 @@ struct AllPlayersSheet: View {
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }
                         Spacer()
-                        if let check = r.check {
+                        if !readOnly, let check = r.check {
                             Text(check.label).font(.caption.weight(.bold)).foregroundStyle(check.up ? Color.accentColor : .secondary)
                                 .lineLimit(1)
                         }
@@ -1753,14 +2531,19 @@ struct AllPlayersSheet: View {
                         }
                     }
                     .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint("Edit name or level")
-                    .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { askDelete(r) } }
-                    .contextMenu {
-                        Button("Edit Name or Level", systemImage: "pencil") { editing = r }
-                        Button("Delete Player", systemImage: "trash", role: .destructive) { askDelete(r) }
+
+                    if readOnly {
+                        row
+                    } else {
+                        Button { editing = r } label: { row }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Edit name or level")
+                        .swipeActions { Button("Delete", systemImage: "trash", role: .destructive) { askDelete(r) } }
+                        .contextMenu {
+                            Button("Edit Name or Level", systemImage: "pencil") { editing = r }
+                            Button("Delete Player", systemImage: "trash", role: .destructive) { askDelete(r) }
+                        }
                     }
                 }
             }
@@ -1797,6 +2580,7 @@ struct AllPlayersSheet: View {
 struct SessionPlayersSheet: View {
     @Binding var s: SessionState
     let past: [SessionState]
+    var readOnly: Bool = false
     let onSave: (Player, String, SkillLevel, Preference, Bool, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
@@ -1819,45 +2603,51 @@ struct SessionPlayersSheet: View {
                     ForEach(shown) { p in
                         let status = onCourt[p.id].map { "On \($0)" }
                             ?? (p.away == true ? "Not here" : p.paused ? "Sitting out" : line.firstIndex(of: p.id).map { "Waiting · #\($0 + 1)" } ?? "Waiting")
-                        Button { editing = p } label: {
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(p.name).font(.body.weight(.semibold))
-                                    Text("\(status) · \(s.played(p.id)) played · \(s.wins(p.id)) won")
-                                        .font(.caption).foregroundStyle(onCourt[p.id] != nil ? Color.court : .secondary)
-                                        .lineLimit(1).minimumScaleFactor(0.8)
-                                }
-                                Spacer()
-                                Text(p.pref.rawValue.uppercased())
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(p.pref == .singles ? Color.singles : p.pref == .doubles ? Color.doubles : .secondary)
-                                VStack(spacing: 1) {
-                                    SkillDots(level: p.level, streak: s.streak(p.id)).padding(.vertical, -4)
-                                    LevelLabel(level: p.level)
-                                }
+                        let row = HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(p.name).font(.body.weight(.semibold))
+                                Text("\(status) · \(s.played(p.id)) played · \(s.wins(p.id)) won")
+                                    .font(.caption).foregroundStyle(onCourt[p.id] != nil ? Color.court : .secondary)
+                                    .lineLimit(1).minimumScaleFactor(0.8)
                             }
-                            .contentShape(Rectangle())
+                            Spacer()
+                            Text(p.pref.rawValue.uppercased())
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(p.pref == .singles ? Color.singles : p.pref == .doubles ? Color.doubles : .secondary)
+                            VStack(spacing: 1) {
+                                SkillDots(level: p.level, streak: s.streak(p.id)).padding(.vertical, -4)
+                                LevelLabel(level: p.level)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .opacity((p.paused || p.away == true) && onCourt[p.id] == nil ? 0.6 : 1)
-                        .accessibilityHint("Edit player")
+                        .contentShape(Rectangle())
+
+                        if readOnly {
+                            row.opacity((p.paused || p.away == true) && onCourt[p.id] == nil ? 0.6 : 1)
+                        } else {
+                            Button { editing = p } label: { row }
+                            .buttonStyle(.plain)
+                            .opacity((p.paused || p.away == true) && onCourt[p.id] == nil ? 0.6 : 1)
+                            .accessibilityHint("Edit player")
+                        }
                     }
                 } header: {
                     Text("\(all.count) players · \(onCourt.count) playing · \(line.count) waiting · \(sitting) sitting out\(away > 0 ? " · \(away) not here" : "")")
                 } footer: {
-                    Text("Tap a player to edit their name, level, what they play, sit them out, or mark them present.")
+                    Text(readOnly ? "Live roster and status for this session." : "Tap a player to edit their name, level, what they play, sit them out, or mark them present.")
                 }
             }
             .searchable(text: $search, prompt: "Search players")
             .navigationTitle("Session Players")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu("Add Player", systemImage: "person.badge.plus") {
-                        Button("New Player", systemImage: "person.badge.plus") { addingNew = true }
-                        Button("From Earlier Sessions", systemImage: "clock.arrow.circlepath") { addingReturning = true }
+                if !readOnly {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Menu("Add Player", systemImage: "person.badge.plus") {
+                            Button("New Player", systemImage: "person.badge.plus") { addingNew = true }
+                            Button("From Earlier Sessions", systemImage: "clock.arrow.circlepath") { addingReturning = true }
+                        }
+                        .disabled(s.tournament != nil)
                     }
-                    .disabled(s.tournament != nil)
                 }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -2418,9 +3208,11 @@ struct CloudSyncSheet: View {
                                 Task {
                                     busy = true; errorMessage = nil; message = nil
                                     do {
-                                        try await cloud.connectClub(slug: slugInput, password: password, sessions: sessions)
+                                        var updated = sessions
+                                        try await cloud.connectClub(slug: slugInput, password: password, sessions: &updated)
+                                        sessions = updated
                                         password = ""
-                                        message = "Connected! Use Push or Pull below to sync sessions."
+                                        message = "Connected and synced with cloud!"
                                     } catch {
                                         errorMessage = error.localizedDescription
                                     }

@@ -1,0 +1,16 @@
+{
+  "name": "Shuttle Queue — Hampashers Badminton",
+  "short_name": "Shuttle Queue",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a121c",
+  "theme_color": "#007394",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

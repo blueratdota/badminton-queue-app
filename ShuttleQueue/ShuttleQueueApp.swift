@@ -2,6 +2,7 @@ import SwiftUI
 import CryptoKit
 import Network
 import Observation
+import AVFoundation
 
 @main
 struct ShuttleQueueApp: App {
@@ -34,10 +35,10 @@ struct ShuttleQueueApp: App {
                 } else if CommandLine.arguments.contains("-schedule-new-ui"), !store.sessions.isEmpty {
                     ScheduleMatchSheet(s: $store.sessions[store.sessions.count - 1])
                 } else {
-                    HomeView(sessions: $store.sessions, cloud: cloud)
+                    RootView(sessions: $store.sessions, cloud: cloud)
                 }
                 #else
-                HomeView(sessions: $store.sessions, cloud: cloud)
+                RootView(sessions: $store.sessions, cloud: cloud)
                 #endif
             }
                 .onAppear { cloud.start(initialSessions: store.sessions) { store.sessions } }
@@ -3577,6 +3578,99 @@ struct ClubSummary: Identifiable, Equatable {
     var liveSessionTitle: String?
 }
 
+enum ClubRole: String, Codable, Equatable {
+    case admin, player
+}
+
+enum CourtAlertMode: String, Codable, CaseIterable {
+    case all, mine, off
+    var label: String {
+        switch self {
+        case .all: return "All Courts"
+        case .mine: return "My Games"
+        case .off: return "Off"
+        }
+    }
+}
+
+struct CourtCallItem: Identifiable, Equatable {
+    var id: String
+    var sessionName: String
+    var courtName: String
+    var format: String
+    var teamA: [String]
+    var teamB: [String]
+    var isMine: Bool
+}
+
+/// Synthesizes a bright two-phrase badminton court bell chime in memory (zero external audio assets).
+@MainActor
+final class CourtBellPlayer {
+    static let shared = CourtBellPlayer()
+    private var player: AVAudioPlayer?
+    private lazy var chimeWAV: Data = Self.buildChimeWAV()
+
+    func ring(repeats: Int = 3) {
+        stop()
+        #if !targetEnvironment(simulator)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        do {
+            let p = try AVAudioPlayer(data: chimeWAV)
+            p.volume = 1.0
+            p.numberOfLoops = max(0, repeats - 1) // 2 loops = 3 rings total
+            p.prepareToPlay()
+            p.play()
+            player = p
+        } catch {}
+    }
+
+    func stop() {
+        player?.stop()
+        player = nil
+    }
+
+    private static func buildChimeWAV() -> Data {
+        let sampleRate = 22_050
+        let totalSecs = 2.05 // 1.75s chime + 0.30s breathing room between repeats
+        let count = Int(Double(sampleRate) * totalSecs)
+        var samples = [Float](repeating: 0, count: count)
+        let notes: [(freq: Double, start: Double, dur: Double, amp: Double)] = [
+            (659.25, 0.00, 0.34, 0.32), (830.61, 0.13, 0.34, 0.30), (987.77, 0.26, 0.38, 0.30), (1318.51, 0.39, 0.56, 0.34),
+            (659.25, 0.82, 0.32, 0.28), (987.77, 0.95, 0.36, 0.30), (1318.51, 1.08, 0.65, 0.36),
+        ]
+        let twoPi = 2.0 * Double.pi
+        for n in notes {
+            let s0 = Int(n.start * Double(sampleRate))
+            let s1 = min(count, Int((n.start + n.dur) * Double(sampleRate)))
+            for i in s0..<s1 {
+                let t = Double(i - s0) / Double(sampleRate)
+                let attack = min(1.0, t / 0.012)
+                let env = attack * exp(-t * 5.2 / n.dur)
+                let wave = sin(twoPi * n.freq * t) + 0.22 * sin(twoPi * n.freq * 2.0 * t)
+                samples[i] += Float(n.amp * env * wave)
+            }
+        }
+        var pcm = Data(capacity: 44 + count * 2)
+        func appendLE<T: FixedWidthInteger>(_ v: T) { var x = v.littleEndian; pcm.append(Data(bytes: &x, count: MemoryLayout<T>.size)) }
+        let dataSize = UInt32(count * 2)
+        pcm.append("RIFF".data(using: .ascii)!)
+        appendLE(UInt32(36) + dataSize)
+        pcm.append("WAVEfmt ".data(using: .ascii)!)
+        appendLE(UInt32(16)); appendLE(UInt16(1)); appendLE(UInt16(1))
+        appendLE(UInt32(sampleRate)); appendLE(UInt32(sampleRate * 2))
+        appendLE(UInt16(2)); appendLE(UInt16(16))
+        pcm.append("data".data(using: .ascii)!)
+        appendLE(dataSize)
+        for s in samples {
+            let clamped = max(-0.98, min(0.98, s))
+            appendLE(Int16(clamped * 32767.0))
+        }
+        return pcm
+    }
+}
+
 struct CloudSyncState: Codable, Equatable {
     var clubId: String?
     var clubName: String?
@@ -3588,8 +3682,12 @@ struct CloudSyncState: Codable, Equatable {
     var dirtySessionIDs: Set<UUID> = []
     var deletedSessionIDs: Set<UUID> = []
     var lastSyncedAt: Date?
+    var role: ClubRole?
 
-    var isConnected: Bool { clubId != nil && adminUid != nil && refreshToken != nil }
+    var hasAdminCredentials: Bool { clubId != nil && adminUid != nil && refreshToken != nil }
+    var isAdminMode: Bool { hasAdminCredentials && role != .player }
+    var isPlayerMode: Bool { clubId != nil && role == .player }
+    var isConnected: Bool { isAdminMode }
     var pendingCount: Int { dirtySessionIDs.count + deletedSessionIDs.count }
 
     static let url = URL.documentsDirectory.appending(path: "cloud-sync.json")
@@ -3751,6 +3849,19 @@ final class CloudSync {
     var isOnline = true
     var isSyncing = false
     var lastError: String?
+    var activeClubs: [ClubSummary] = []
+    var loadingClubs = false
+    var clubsError: String?
+    var viewerSessions: [SessionState] = []
+    var loadingViewerSessions = false
+    var showingClubsDirectory: Bool
+    var alertMode: CourtAlertMode = .all {
+        didSet { UserDefaults.standard.set(alertMode.rawValue, forKey: "courtAlertMode") }
+    }
+    var alertPlayerName: String = "" {
+        didSet { UserDefaults.standard.set(alertPlayerName, forKey: "courtAlertPlayerName") }
+    }
+    var activeCourtCalls: [CourtCallItem] = []
 
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.automastery.ShuttleQueue.network")
@@ -3758,10 +3869,26 @@ final class CloudSync {
     private var lastSnapshots: [UUID: SessionState] = [:]
     private var sessionsProvider: (() -> [SessionState])?
     private var debounceTask: Task<Void, Never>?
+    private var seenMatchKeys: Set<String> = []
+    private var seenMatchesReady = false
+
+    init() {
+        let loaded = CloudSyncState.load()
+        state = loaded
+        if let rawMode = UserDefaults.standard.string(forKey: "courtAlertMode"), let m = CourtAlertMode(rawValue: rawMode) {
+            alertMode = m
+        }
+        alertPlayerName = UserDefaults.standard.string(forKey: "courtAlertPlayerName") ?? ""
+        // Open directly into the saved Admin club (works offline at the court); otherwise start on Active Clubs like the web app.
+        showingClubsDirectory = !loaded.isAdminMode
+    }
 
     var clubId: String? { state.clubId }
     var clubName: String? { state.clubName }
-    var isConnected: Bool { state.isConnected }
+    var isConnected: Bool { state.isAdminMode }
+    var isAdminMode: Bool { state.isAdminMode }
+    var isPlayerMode: Bool { state.isPlayerMode }
+    var hasAdminCredentials: Bool { state.hasAdminCredentials }
     var pendingCount: Int { state.pendingCount }
     var lastSyncedAt: Date? { state.lastSyncedAt }
 
@@ -3806,7 +3933,7 @@ final class CloudSync {
             }
         }
         monitor.start(queue: monitorQueue)
-        if state.isConnected && state.pendingCount > 0 {
+        if state.isAdminMode && state.pendingCount > 0 {
             flushIfNeeded(sessions: initialSessions)
         }
     }
@@ -3817,7 +3944,7 @@ final class CloudSync {
         var changed = false
         for (id, s) in current {
             if lastSnapshots[id] != s {
-                if state.isConnected {
+                if state.isAdminMode {
                     state.dirtySessionIDs.insert(id)
                     state.deletedSessionIDs.remove(id)
                     changed = true
@@ -3825,7 +3952,7 @@ final class CloudSync {
             }
         }
         for id in lastSnapshots.keys where current[id] == nil {
-            if state.isConnected {
+            if state.isAdminMode {
                 state.deletedSessionIDs.insert(id)
                 state.dirtySessionIDs.remove(id)
                 changed = true
@@ -3844,11 +3971,39 @@ final class CloudSync {
     }
 
     func flushIfNeeded(sessions: [SessionState]) {
-        guard state.isConnected, isOnline, !isSyncing, state.pendingCount > 0 else { return }
+        guard state.isAdminMode, isOnline, !isSyncing, state.pendingCount > 0 else { return }
         Task { await syncNow(sessions: sessions) }
     }
 
-    // MARK: Public Club Directory & Auth
+    // MARK: Club Directory, Player Mode & Admin Auth
+
+    func openClubsDirectory() {
+        showingClubsDirectory = true
+        Task { await refreshActiveClubs() }
+    }
+
+    func enterLocalMode() {
+        if state.role == .player {
+            state = CloudSyncState()
+            state.save()
+        }
+        showingClubsDirectory = false
+    }
+
+    func refreshActiveClubs() async {
+        guard isOnline else {
+            clubsError = "You are offline. Open Local Offline Mode or reconnect to browse clubs."
+            return
+        }
+        loadingClubs = true
+        clubsError = nil
+        do {
+            activeClubs = try await fetchActiveClubs()
+        } catch {
+            clubsError = error.localizedDescription
+        }
+        loadingClubs = false
+    }
 
     func fetchActiveClubs() async throws -> [ClubSummary] {
         let url = URL(string: "https://firestore.googleapis.com/v1/projects/\(FirebaseClubConfig.projectID)/databases/(default)/documents/clubs?pageSize=100")!
@@ -3859,7 +4014,135 @@ final class CloudSync {
         return docs.compactMap { Self.parseClub($0) }.filter(\.active).sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    func createClub(name: String, slug rawSlug: String, password: String, sessions: [SessionState]) async throws {
+    func fetchCloudSessions(clubId: String) async throws -> [SessionState] {
+        let url = URL(string: "https://firestore.googleapis.com/v1/projects/\(FirebaseClubConfig.projectID)/databases/(default)/documents/clubs/\(clubId)/sessions?pageSize=200")!
+        let (data, resp) = try await URLSession.shared.data(from: url)
+        try Self.checkHTTP(resp, data: data)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        let docs = json["documents"] as? [[String: Any]] ?? []
+        var byID: [UUID: (updatedAt: Double, session: SessionState)] = [:]
+        for doc in docs {
+            guard let fields = doc["fields"] as? [String: [String: Any]] else { continue }
+            let obj = FirestoreCodec.decodeFields(fields)
+            let upd = (obj["updatedAt"] as? NSNumber)?.doubleValue ?? 0
+            if let decoded = try? FirestoreCodec.decodeSession(obj) {
+                if let prev = byID[decoded.id], prev.updatedAt > upd { continue }
+                byID[decoded.id] = (upd, decoded)
+            }
+        }
+        return byID.values.map(\.session).sorted { $0.date > $1.date }
+    }
+
+    func enterAsPlayer(_ club: ClubSummary) async throws {
+        // Keep existing admin tokens if previewing our own connected club, otherwise enter read-only without touching local sessions.
+        let keepAdmin = state.clubId == club.slug && state.hasAdminCredentials
+        state = CloudSyncState(
+            clubId: club.slug, clubName: club.name, adminUid: club.adminUid, clubCreatedAt: club.createdAt,
+            refreshToken: keepAdmin ? state.refreshToken : nil,
+            idToken: keepAdmin ? state.idToken : nil,
+            idTokenExpiresAt: keepAdmin ? state.idTokenExpiresAt : nil,
+            dirtySessionIDs: keepAdmin ? state.dirtySessionIDs : [],
+            deletedSessionIDs: keepAdmin ? state.deletedSessionIDs : [],
+            lastSyncedAt: keepAdmin ? state.lastSyncedAt : nil,
+            role: .player
+        )
+        state.save()
+        loadingViewerSessions = true
+        defer { loadingViewerSessions = false }
+        seenMatchKeys = []
+        seenMatchesReady = false
+        activeCourtCalls = []
+        let fetched = try await fetchCloudSessions(clubId: club.slug)
+        viewerSessions = fetched
+        detectNewCourtCalls(in: fetched) // seeds seenMatchKeys silently on entry
+        showingClubsDirectory = false
+        lastError = nil
+    }
+
+    func refreshViewerSessions() async {
+        guard isPlayerMode, isOnline, let clubId = state.clubId else { return }
+        if let fetched = try? await fetchCloudSessions(clubId: clubId) {
+            viewerSessions = fetched
+            detectNewCourtCalls(in: fetched)
+        }
+    }
+
+    func detectNewCourtCalls(in sessions: [SessionState]) {
+        var newCalls: [CourtCallItem] = []
+        let now = Date()
+        let mineKey = alertPlayerName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        for s in sessions where s.isLive {
+            let pmap = Dictionary(uniqueKeysWithValues: s.players.map { ($0.id, $0.name) })
+            for c in s.courts {
+                guard let m = c.match else { continue }
+                let key = "\(s.id.uuidString):\(c.id.uuidString):\(Int64(m.start.timeIntervalSince1970 * 1000))"
+                if !seenMatchesReady { seenMatchKeys.insert(key); continue }
+                if seenMatchKeys.contains(key) { continue }
+                seenMatchKeys.insert(key)
+                guard isPlayerMode, alertMode != .off else { continue }
+                if now.timeIntervalSince(m.start) > 300 { continue }
+                let teamA = m.teamA.map { pmap[$0] ?? "Player" }
+                let teamB = m.teamB.map { pmap[$0] ?? "Player" }
+                let isMine = !mineKey.isEmpty && (teamA + teamB).contains { $0.lowercased() == mineKey }
+                if alertMode == .mine && !isMine { continue }
+                newCalls.append(CourtCallItem(
+                    id: key,
+                    sessionName: s.title,
+                    courtName: c.name,
+                    format: teamA.count == 1 ? "Singles" : "Doubles",
+                    teamA: teamA,
+                    teamB: teamB,
+                    isMine: isMine
+                ))
+            }
+        }
+        seenMatchesReady = true
+        if !newCalls.isEmpty {
+            let existing = Set(activeCourtCalls.map(\.id))
+            for call in newCalls where !existing.contains(call.id) {
+                activeCourtCalls.append(call)
+            }
+            CourtBellPlayer.shared.ring()
+        }
+    }
+
+    func testCourtCall(sessions: [SessionState]) {
+        let sampleSession = sessions.first(where: \.isLive) ?? sessions.first
+        let names = sampleSession?.players.prefix(4).map(\.name) ?? []
+        let a = names.count >= 4 ? Array(names.prefix(2)) : ["Player 1", "Player 2"]
+        let b = names.count >= 4 ? Array(names.dropFirst(2).prefix(2)) : ["Player 3", "Player 4"]
+        activeCourtCalls = [CourtCallItem(
+            id: "test-\(UUID().uuidString)",
+            sessionName: sampleSession?.title ?? (clubName ?? "Club Night"),
+            courtName: sampleSession?.courts.first?.name ?? "Court 1",
+            format: "Doubles",
+            teamA: a,
+            teamB: b,
+            isMine: false
+        )]
+        CourtBellPlayer.shared.ring()
+    }
+
+    func dismissCourtCalls() {
+        CourtBellPlayer.shared.stop()
+        activeCourtCalls = []
+    }
+
+    func switchToPlayerPreview() {
+        guard let slug = state.clubId, let name = state.clubName, let uid = state.adminUid else { return }
+        let club = ClubSummary(slug: slug, name: name, active: true, adminUid: uid,
+                               createdAt: state.clubCreatedAt ?? 0, updatedAt: 0, activeSessionCount: 0, liveSessionTitle: nil)
+        Task { try? await enterAsPlayer(club) }
+    }
+
+    func continueAsSignedAdmin(for slug: String) {
+        guard state.clubId == slug, state.hasAdminCredentials else { return }
+        state.role = .admin
+        state.save()
+        showingClubsDirectory = false
+    }
+
+    func createClub(name: String, slug rawSlug: String, password: String, sessions: [SessionState], uploadExisting: Bool = true) async throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let slug = FirebaseClubConfig.slugify(rawSlug.isEmpty ? trimmed : rawSlug)
         guard !trimmed.isEmpty && trimmed.count <= 80 else {
@@ -3873,7 +4156,8 @@ final class CloudSync {
         }
         let auth = try await authRequest(endpoint: "accounts:signUp", email: FirebaseClubConfig.authEmail(for: slug), password: password)
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-        let live = sessions.filter(\.isLive).sorted { $0.date > $1.date }
+        let initial = uploadExisting ? sessions : []
+        let live = initial.filter(\.isLive).sorted { $0.date > $1.date }
         var clubFields: [String: Any] = [
             "name": trimmed,
             "slug": slug,
@@ -3889,15 +4173,18 @@ final class CloudSync {
         state = CloudSyncState(
             clubId: slug, clubName: trimmed, adminUid: auth.uid, clubCreatedAt: nowMs,
             refreshToken: auth.refreshToken, idToken: auth.idToken, idTokenExpiresAt: auth.expiresAt,
-            dirtySessionIDs: Set(sessions.map(\.id)), deletedSessionIDs: [], lastSyncedAt: nil
+            dirtySessionIDs: Set(initial.map(\.id)), deletedSessionIDs: [], lastSyncedAt: nil, role: .admin
         )
         lastSnapshots = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
         state.save()
+        showingClubsDirectory = false
         lastError = nil
-        await syncNow(sessions: sessions)
+        if uploadExisting {
+            await syncNow(sessions: sessions)
+        }
     }
 
-    func connectClub(slug rawSlug: String, password: String, sessions: [SessionState]) async throws {
+    func connectClub(slug rawSlug: String, password: String, sessions: inout [SessionState]) async throws {
         let slug = FirebaseClubConfig.slugify(rawSlug)
         guard FirebaseClubConfig.isValidSlug(slug) else {
             throw Self.err("Enter a valid club URL name (e.g. hampashers).")
@@ -3913,22 +4200,25 @@ final class CloudSync {
         state = CloudSyncState(
             clubId: club.slug, clubName: club.name, adminUid: auth.uid, clubCreatedAt: club.createdAt,
             refreshToken: auth.refreshToken, idToken: auth.idToken, idTokenExpiresAt: auth.expiresAt,
-            dirtySessionIDs: [], deletedSessionIDs: [], lastSyncedAt: nil
+            dirtySessionIDs: [], deletedSessionIDs: [], lastSyncedAt: nil, role: .admin
         )
+        // Pull existing cloud sessions so the iPad immediately matches the club on the web.
+        _ = try? await pullFromCloud(into: &sessions)
         lastSnapshots = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
         state.save()
+        showingClubsDirectory = false
         lastError = nil
     }
 
     func pushAllSessions(_ sessions: [SessionState]) async {
-        guard state.isConnected else { return }
+        guard state.isAdminMode else { return }
         state.dirtySessionIDs.formUnion(sessions.map(\.id))
         state.save()
         await syncNow(sessions: sessions)
     }
 
     func syncNow(sessions: [SessionState]) async {
-        guard state.isConnected, let clubId = state.clubId, let clubName = state.clubName, let adminUid = state.adminUid else { return }
+        guard state.isAdminMode, let clubId = state.clubId, let clubName = state.clubName, let adminUid = state.adminUid else { return }
         guard !isSyncing else { return }
         guard isOnline else {
             lastError = nil
@@ -3982,23 +4272,21 @@ final class CloudSync {
 
     func pullFromCloud(into sessions: inout [SessionState]) async throws -> Int {
         guard let clubId = state.clubId else { throw Self.err("Not connected to a club.") }
-        let url = URL(string: "https://firestore.googleapis.com/v1/projects/\(FirebaseClubConfig.projectID)/databases/(default)/documents/clubs/\(clubId)/sessions?pageSize=200")!
-        let (data, resp) = try await URLSession.shared.data(from: url)
-        try Self.checkHTTP(resp, data: data)
-        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-        let docs = json["documents"] as? [[String: Any]] ?? []
+        let fetched = try await fetchCloudSessions(clubId: clubId)
+        let remoteIDs = Set(fetched.map(\.id))
         var imported = 0
-        for doc in docs {
-            guard let fields = doc["fields"] as? [String: [String: Any]] else { continue }
-            let obj = FirestoreCodec.decodeFields(fields)
-            let remote = try FirestoreCodec.decodeSession(obj)
+        for remote in fetched {
             if state.dirtySessionIDs.contains(remote.id) { continue } // keep unsynced offline edits
             if let i = sessions.firstIndex(where: { $0.id == remote.id }) {
-                sessions[i] = remote
+                if sessions[i] != remote { sessions[i] = remote }
             } else {
                 sessions.append(remote)
             }
             imported += 1
+        }
+        // Remove sessions that were deleted on another admin device (never remove unsynced offline creations).
+        if state.dirtySessionIDs.isEmpty && state.deletedSessionIDs.isEmpty {
+            sessions.removeAll { !remoteIDs.contains($0.id) }
         }
         lastSnapshots = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
         state.lastSyncedAt = Date()
@@ -4007,10 +4295,34 @@ final class CloudSync {
         return imported
     }
 
+    /// Background two-way pull for Admin mode: keeps iPad in sync with web edits every few seconds without echo-uploading.
+    func pollAdminUpdates(current sessions: [SessionState]) async -> [SessionState]? {
+        guard state.isAdminMode, isOnline, !isSyncing, state.pendingCount == 0, let clubId = state.clubId else { return nil }
+        guard let fetched = try? await fetchCloudSessions(clubId: clubId) else { return nil }
+        // Re-check after await in case local edits happened mid-fetch.
+        guard state.isAdminMode, !isSyncing, state.pendingCount == 0 else { return nil }
+        let remoteIDs = Set(fetched.map(\.id))
+        var next = sessions
+        for remote in fetched {
+            if let i = next.firstIndex(where: { $0.id == remote.id }) {
+                if next[i] != remote { next[i] = remote }
+            } else {
+                next.append(remote)
+            }
+        }
+        next.removeAll { !remoteIDs.contains($0.id) }
+        guard next != sessions else { return nil }
+        lastSnapshots = Dictionary(uniqueKeysWithValues: next.map { ($0.id, $0) })
+        state.lastSyncedAt = Date()
+        state.save()
+        return next
+    }
+
     func disconnect() {
         debounceTask?.cancel()
         state = CloudSyncState()
         state.save()
+        viewerSessions = []
         lastError = nil
     }
 

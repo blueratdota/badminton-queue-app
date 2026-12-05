@@ -1,0 +1,35 @@
+name: Preview on Firebase Hosting for PRs
+
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'firebase.json'
+      - '.firebaserc'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify_and_preview:
+    if: '${{ github.event.pull_request.head.repo.full_name == github.repository }}'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run web syntax & self-checks
+        run: |
+          node --check web/cloud.js
+          node tools/web-check.js web/index.html
+
+      - name: Deploy preview channel to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_HAMPASHERS }}'
+          projectId: hampashers
