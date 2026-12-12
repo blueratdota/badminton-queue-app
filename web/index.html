@@ -121,6 +121,7 @@ button{font-family:var(--font)}
 .seg button[aria-pressed="true"]{background:var(--seg-on);box-shadow:0 1px 3px var(--shadow);font-weight:600}
 .seg button:disabled{color:var(--label3);cursor:default}
 .seg.small{flex:0 1 200px}
+.seg.levels{overflow-x:auto;scrollbar-width:none}.seg.levels button{flex:1 0 auto}
 .seg.small button{font-size:13px;padding:5px 12px}
 .seg.fmtseg{flex:0 0 110px;width:110px}.fmtseg button{flex:1;padding:4px 0;display:grid;place-items:center}.fmtseg .ic{width:18px;height:18px}
 
@@ -2645,8 +2646,13 @@ function renderModal() {
     const tab = m.tab || 'standings';
     let body;
     if (tab === 'standings') {
+      // Each level is ranked on its own (strongest level first); the switch picks which level's table shows.
+      const levels = [...new Set(S.players.map(p => level(p.skill)))].sort((a, b) => b - a);
+      if (!levels.includes(m.level)) m.level = levels[0];
+      const picker = levels.length > 1 ? `<div class="row-cell"><div class="seg levels" role="group" aria-label="Level">${levels.map(l =>
+        `<button data-act="standingsLevel" data-level="${l}" aria-pressed="${l === m.level}">${SKILL[l - 1]} · ${S.players.filter(p => level(p.skill) === l).length}</button>`).join('')}</div></div>` : '';
       // Ranked by score, from enough games (75% of the median); fewer games: listed, not ranked; yet to play: last.
-      const all = S.players.map(p => ({ p, w: wins(p.id), n: played(p.id), sc: score(p.id) })).sort((a, b) => b.sc - a.sc || b.w - a.w || a.p.name.localeCompare(b.p.name));
+      const all = S.players.filter(p => level(p.skill) === m.level).map(p => ({ p, w: wins(p.id), n: played(p.id), sc: score(p.id) })).sort((a, b) => b.sc - a.sc || b.w - a.w || a.p.name.localeCompare(b.p.name));
       const minimum = rankingMinimum(), rows = all.filter(r => r.n >= minimum), others = [...all.filter(r => r.n > 0 && r.n < minimum), ...all.filter(r => !r.n)];
       // Equal scores share a place (1, 1, 1, 2, 3, 3); everyone tied for a top-three place shares its podium step.
       const place = places(rows.map(r => r.sc)), groups = [1, 2, 3].map(k => rows.filter((r, i) => place[i] === k && r.w > 0));
@@ -2682,8 +2688,8 @@ function renderModal() {
           <div class="block" aria-hidden="true">${i + 1}</div></div>`; }).join('')}</div></div>` : '';
       const srow = (r, rank) => `<div class="row-cell srow"><span class="rank ${rank && rank <= 3 ? 'm' + rank : ''}" aria-label="${rank ? 'Rank ' + rank : 'Not ranked'}">${rank || '–'}</span><b>${esc(r.p.name)}</b><span class="stats">
           ${stat(r.w, 'Won')}${stat(r.n - r.w, 'Lost')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.sc.toFixed(1) : null, 'Score')}</span></div>`;
-      body = all.length ? podium + (rows.length ? section(top.length ? 'Ranked' : '', rows.map((r, i) => srow(r, place[i])).join(''),
-        `Ranked by Score: starts at 50 and moves by how each result compares with what the two teams' levels predicted, so beating stronger players is worth more than beating weaker ones. Four extra games at 50 keep one or two lucky games from topping the table. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
+      body = all.length ? picker + podium + (rows.length ? section(top.length ? 'Ranked' : '', rows.map((r, i) => srow(r, place[i])).join(''),
+        `Each level is ranked on its own. Ranked by Score: starts at 50 and moves by how each result compares with what the two teams' levels predicted, so beating stronger players is worth more than beating weaker ones. Four extra games at 50 keep one or two lucky games from topping the table. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
         + (others.length ? section(`Not ranked · played under ${minimum}`, others.map(r => srow(r, null)).join('')) : '')
         : section('', '<div class="row-cell muted">No players yet.</div>');
     } else {
@@ -2992,7 +2998,7 @@ function renderCallAlert() {
 // ---------- events ----------
 const READ_ONLY_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
-  'openSession', 'dashboardTab', 'open', 'tab', 'close', 'shade', 'closeMenu', 'theme',
+  'openSession', 'dashboardTab', 'open', 'tab', 'standingsLevel', 'close', 'shade', 'closeMenu', 'theme',
   'copyPlayerLink', 'switchToPlayer', 'localMode',
   'alertMode', 'testRing', 'dismissCall',
 ]);
@@ -3348,6 +3354,7 @@ document.addEventListener('click', e => {
     }
     case 'undoReplace': { Object.assign(S, m.before); save(); return closeModal(); }
     case 'tab': m.tab = b.dataset.tab; return renderModal();
+    case 'standingsLevel': m.level = +b.dataset.level; m.risen = false; return renderModal();
     case 'theme': setTheme(b.dataset.v); return renderModal();
     case 'delResult': deleteResult(+b.dataset.i); save(); return renderModal();
     case 'gameWin': setWinner(+id, b.dataset.w === 'none' ? null : +b.dataset.w); save(); return renderModal();

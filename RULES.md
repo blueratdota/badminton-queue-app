@@ -182,6 +182,7 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 
 ## 11. Standings
 
+- **Each level is ranked on its own (web version).** A switch at the top lists the levels in the session (strongest first, with how many players), and each level has its own podium and table, so players are compared only with others at their level. The score below doesn't change. The iPad app still ranks everyone in one table until it is updated.
 - **Ranked by Score** (one decimal), **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
 - **Score (web version; the iPad app still uses the win-rate score below until it is updated):**
   - Everyone starts at 50. Each game moves the score by what happened minus what the two teams' levels predicted: 50 + 100 × (wins − predicted wins) ÷ (games + 4). Each game's predicted chance comes from the two teams' average levels (`SPREAD`: about 2½ levels apart is a ~90% favourite), the same curve the level checks use. Beating stronger players is worth a lot, beating weaker ones little, and losing to weaker players costs a lot. Partners count: a team's strength is its average.
