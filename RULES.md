@@ -182,10 +182,12 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 
 ## 11. Standings
 
-- **Each level is ranked on its own (web version).** A switch at the top lists the levels in the session (strongest first, with how many players), and each level has its own podium and table, so players are compared only with others at their level. The score below doesn't change. The iPad app still ranks everyone in one table until it is updated.
 - **Ranked by Score** (one decimal), **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
-- **Score (web version; the iPad app still uses the win-rate score below until it is updated):**
-  - Everyone starts at 50. Each game moves the score by what happened minus what the two teams' levels predicted: 50 + 100 × (wins − predicted wins) ÷ (games + 4). Each game's predicted chance comes from the two teams' average levels (`SPREAD`: about 2½ levels apart is a ~90% favourite), the same curve the level checks use. Beating stronger players is worth a lot, beating weaker ones little, and losing to weaker players costs a lot. Partners count: a team's strength is its average.
+- **Score (web version; the iPad app still uses the plain win-rate score below until it is updated):**
+  - **Win rate is the biggest factor (75%); levels are the rest (25%, `LEVEL_SHARE`).** Everyone starts at 50. Each game moves the score by the result minus a par: 50 + 100 × (wins − par) ÷ (games + 4). A game's par is 75% an even game (half a win) and 25% the player's predicted win chance.
+  - The predicted chance comes from **the player's own level against the opponents' average level**, not their pair's average (`SPREAD`: about 2½ levels apart is a ~90% favourite), the same curve the level checks use. Among similar records, beating stronger players counts more, and losing to weaker players costs more.
+  - Example: a Low beginner partnering a Low interm against two Low interms. The Low beginner is the underdog (about a 14% chance): a win earns +59, a loss −41. Their Low interm partner had an even game: a win earns +50, a loss −50.
+  - Why not levels alone: the matching pairs stronger players with weaker ones to make even games, so on their own level a weaker player is the underdog nearly every game. Scored on levels alone, beginners on even teams climbed past players with better records (on Dec 5, 2–7 ranked above 4–4). At 25%, the order mostly follows records.
   - The 4 extra games at 50 pull a short night towards 50, so one or two lucky games can't top the table. Scores are not capped at 0–100.
   - Because scores depend on who you faced, equal records rarely tie.
   - iPad (until updated): the win rate with 2 extra wins and 2 extra losses, (wins + 2) ÷ (games + 4) × 100.
@@ -197,7 +199,8 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 - **Columns:** Won, Lost, Played, Win % (rounded) and Score.
 - **Match History** lists every game with court, time, length and winner. Tap a game to edit it (see Finish Game above).
 - **Standings open full screen.** The scoring explanation is omitted from the screen. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
-- **Generate Screenshot** (camera) creates one full-length image with the session title, podium and every standings row, including Not ranked. Preview it, then use **Save to Photos** to add the full image to the photo library, or **Share** to send it. The app asks only for permission to add photos and confirms when saving succeeds; if permission is denied, it explains how to allow it in Settings. The export uses a readable light appearance and standard text size, independent of the iPad’s display settings.
+- **Generate Screenshot (web):** the camera icon at the top left of Standings makes one full-length image with the session title, podium and every standings row, including Not ranked, in a light look whatever the screen. Preview it, then **Share** (where the browser supports it) or **Save Image**.
+- **Generate Screenshot (iPad)** (camera) creates one full-length image with the session title, podium and every standings row, including Not ranked. Preview it, then use **Save to Photos** to add the full image to the photo library, or **Share** to send it. The app asks only for permission to add photos and confirms when saving succeeds; if permission is denied, it explains how to allow it in Settings. The export uses a readable light appearance and standard text size, independent of the iPad’s display settings.
 
 ## 12. Tournament mode
 
