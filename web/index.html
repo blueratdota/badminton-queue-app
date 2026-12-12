@@ -303,7 +303,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .rank{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--label2)}
 .rank.m1{background:#cc8f0d;color:#fff}.rank.m2{background:#949eab;color:#fff}.rank.m3{background:#9e5929;color:#fff}
 .srow>b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(40px,auto));gap:0 16px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(36px,auto));gap:0 12px;text-align:center}
 .stat strong{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .stat small{font-size:11px;color:var(--label2)}
 .hrow{display:grid;gap:6px}
@@ -417,7 +417,6 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .side{border-left:0;padding:10px 12px 28px;background:var(--bg)}
   .side .group{background:var(--card)}
   .main[data-tab="courts"] .side,.main[data-tab="queue"] .courts{display:none}
-  .side>.projected{order:2}
   .home{padding:8px 12px 28px;gap:12px}
   .brand-logo{height:108px;margin-bottom:8px}
   .tiles{gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -600,7 +599,7 @@ const REPEAT_LIMIT = 1; // ponytail: any partnership repeated from the last 3 ga
 const WAIT_PRIORITY = 20 * 60000;
 const WAIT_CAP = 30 * 60000;
 const OVERDUE_SPREAD = 2.0;
-const SPREAD = 2; // simulations only: the rating gap where the stronger side is ~90% to win
+const SPREAD = 2; // the rating gap where the stronger side is ~90% to win: simulations, level checks and the standings score
 // Streak markers and locked-team cooldown start at three results.
 const STREAK = 3;
 const LATE_FIRST = 4, LATE_PER_GAME = 2; // late arrivals go first while fewer than 4 are waiting; at most 2 in a game
@@ -755,20 +754,30 @@ function catchUpTarget() {
   const here = S.players.filter(p => !p.away);
   return here.length ? Math.floor(here.reduce((t, p) => t + played(p.id), 0) / here.length) : 0;
 }
-const catchingUp = (p, target = catchUpTarget()) => !!p.catchUp && played(p.id) < target;
-/** Catch Up's one exception to "no straight back": a player catching up who just came off court plays again at once
-    when rested players all at exactly their level fill the game. Moved to Front and locked teammates keep the normal rules. */
+/** Catch Up is on for this player: their own switch (true/false), else the session's "Late arrivals catch up" for anyone given arrival credit. */
+const wantsCatchUp = p => typeof p.catchUp === 'boolean' ? p.catchUp : !!S.lateCatchUp && (p.credit || 0) > 0;
+const catchingUp = (p, target = catchUpTarget()) => wantsCatchUp(p) && played(p.id) < target;
+/** The player menu's switch: on sets true; off sets false only when the session switch would otherwise keep it on. */
+function toggleCatchUp(id) {
+  const p = P(id); if (!p) return;
+  if (!wantsCatchUp(p)) p.catchUp = true;
+  else if (S.lateCatchUp && (p.credit || 0) > 0) p.catchUp = false;
+  else delete p.catchUp;
+}
+/** Catch Up's one exception to "no straight back": only when the rested players waiting can't fill the open courts of
+    this format (2 open doubles courts need 8), a player catching up who just came off leads the next game.
+    Moved to Front and locked teammates keep the normal rules. */
 function catchUpReturn(f, line) {
   if (line.some(p => p.first)) return null;
-  const off = lastOffCourt(), target = catchUpTarget(), need = f === 'singles' ? 1 : 3;
+  const off = lastOffCourt(), target = catchUpTarget(), need = f === 'singles' ? 2 : 4;
+  const open = S.courts.filter(c => c.format === f && !c.match).length;
+  if (eligible(f).filter(p => !off.has(p.id)).length >= need * Math.max(1, open)) return null;
+  const rested = line.filter(p => !off.has(p.id));
   for (const k of line) {
-    if (!off.has(k.id) || !k.catchUp || k.lock || played(k.id) >= target) continue;
-    const mates = line.filter(p => !off.has(p.id) && level(p.skill) === level(k.skill) && !p.lock).slice(0, need);
-    if (mates.length < need) continue;
-    const note = `${k.name} catching up: all at one level`;
-    if (f === 'singles') return { format: 'singles', a: [k], b: mates, options: 1, note };
-    const t = fairSplits([k, ...mates])[0];
-    return { format: 'doubles', a: t.a, b: t.b, options: 1, note };
+    if (!off.has(k.id) || !wantsCatchUp(k) || k.lock || played(k.id) >= target) continue;
+    const p = pickAvailable(f, [k, ...rested]);
+    if (!p || ![...p.a, ...p.b].some(x => x.id === k.id)) continue;
+    return { ...p, note: [p.note, `${k.name} catching up: few players waiting`].filter(Boolean).join(' · ') };
   }
   return null;
 }
@@ -1288,8 +1297,97 @@ function validPlan(c) {
   const waiting = new Set(eligible(c.format).map(p => p.id));
   return [...c.plan.a, ...c.plan.b].every(id => waiting.has(id)) && automaticMatchupAllowed(c.plan.a,c.plan.b) ? c.plan : null;
 }
+// ---------- projected games ----------
+// After the games on court, the next games are projected in order and go to whichever court frees up first. Each is worked
+// out by playing the night forward on a copy of the session: courts finish (each busy court taking a turn as the first to
+// finish, the rest in start order) and every freed court starts its next game through the real matching, so players who
+// would come straight back are named. A game that comes out the same whichever court finishes first is settled into
+// S.nextGames and kept until it starts or one of its players can't play; one that differs shows "Ana / Eli".
+let projecting = false; // true while playing the night forward on a copy, so the copy doesn't project again
+/** A settled game that can still be played: everyone here, not sitting out, able to play this format and within the rules. */
+function nextGameValid(g) {
+  const ids = [...g.a, ...g.b];
+  return ids.length === NEED[g.format] && new Set(ids).size === ids.length
+    && ids.every(id => { const p = P(id); return p && !p.paused && !p.away && (p.pref === 'any' || p.pref === g.format); })
+    && skillRangeAllowed(ids) && automaticMatchupAllowed(g.a, g.b);
+}
+/** The settled games still standing, in order, nobody in two of them. */
+function storedNext() {
+  const seen = new Set(), out = [];
+  for (const g of S.nextGames || []) {
+    const ids = [...g.a, ...g.b];
+    if (ids.some(id => seen.has(id)) || !nextGameValid(g)) continue;
+    ids.forEach(id => seen.add(id)); out.push(g);
+  }
+  return out;
+}
+/** Plays the night forward on a copy: open courts start what they show, then the busy courts finish in `order`, each
+    starting its next game. Returns the games started that weren't already settled, in order (lists of player ids). */
+// ponytail: copies the whole session per scenario (one per busy court); fine at club size, measure before adding scenarios
+function playForward(order) {
+  const real = S, realMemo = memo, realNow = Date.now; let t = realNow();
+  S = structuredClone(real); memo = null; projecting = true; Date.now = () => t;
+  try {
+    for (const c of S.courts) if (!c.match) { const p = nextPairing(c); if (p) fill(c.id, p); }
+    const made = [];
+    for (const id of order) {
+      t += 10; finish(id, 0);
+      const c = courtById(id), p = nextPairing(c);
+      if (!p) continue;
+      fill(id, p);
+      if (c.match && !p.settled) made.push({ format: c.format, a: [...c.match.a], b: [...c.match.b], note: p.note || null });
+    }
+    return made;
+  } finally { S = real; memo = realMemo; projecting = false; Date.now = realNow; }
+}
+/** One projected game per busy court: the settled games first, then the games after them. A player who is only in some
+    scenarios gets the others' players as alternatives (alts: { id: [ids] }), meaning whoever finishes first plays. */
+// ponytail: keyed on the whole session, so it ignores the clock; waits crossing a threshold update at the next change
+let projCache = { key: null, out: null };
+function projectedGames(settled) {
+  if (!projecting) {
+    const key = JSON.stringify([S, settled]);
+    if (projCache.key !== key) projCache = { key, out: projectedFresh(settled) };
+    return projCache.out.map(p => ({ ...p }));
+  }
+  return projectedFresh(settled);
+}
+function projectedFresh(settled) {
+  const busy = S.courts.filter(c => c.match).sort((x, y) => x.match.start - y.match.start);
+  const out = settled.slice(0, busy.length).map(g => ({ format: g.format, a: players(g.a), b: players(g.b), court: null, alts: {}, projected: true, note: g.note || null }));
+  if (projecting || out.length >= busy.length) return out;
+  const runs = busy.map(first => playForward([first.id, ...busy.filter(c => c !== first).map(c => c.id)]));
+  for (let k = 0; out.length < busy.length; k++) {
+    const base = runs[0][k]; if (!base) break;
+    const others = runs.slice(1).map(r => r[k]).filter(g => g && g.format === base.format);
+    const all = g => [...g.a, ...g.b], common = all(base).filter(id => others.every(o => all(o).includes(id)));
+    const vary = all(base).filter(id => !common.includes(id)), alts = {};
+    for (const o of others) {
+      const ov = all(o).filter(id => !common.includes(id));
+      vary.forEach((id, i) => { const x = ov[i]; if (x && x !== id && !(alts[id] ||= []).includes(x)) alts[id].push(x); });
+    }
+    for (const id in alts) if (!alts[id].length) delete alts[id];
+    out.push({ format: base.format, a: players(base.a), b: players(base.b), court: null, alts, projected: true, note: base.note });
+  }
+  return out;
+}
+/** Keeps S.nextGames current: drops settled games that can no longer be played and settles the projected games after
+    them that no longer depend on which court finishes first. Runs after every start, finish, undo and deleted result. */
+function settleNext() {
+  if (projecting || !S || S.tournament) return;
+  const kept = storedNext();
+  if (kept.length) S.nextGames = kept; else delete S.nextGames;
+  const proj = projectedGames(kept);
+  for (const p of proj.slice(kept.length)) {
+    if (Object.keys(p.alts).length) break;
+    kept.push({ format: p.format, a: p.a.map(x => x.id), b: p.b.map(x => x.id), ...(p.note ? { note: p.note } : {}) });
+  }
+  if (kept.length) S.nextGames = kept; else delete S.nextGames;
+  // Settling only fixes games that came out the same in every play-forward, so playing forward again gives this same list.
+  projCache = { key: JSON.stringify([S, storedNext()]), out: proj };
+}
 /** A game for every open court (nobody booked twice); the format whose next player is furthest up the line picks first.
-    Busy courts still preview who's next there. */
+    Then the projected games after the ones on court. */
 function queueUpNext() {
   const line = queue().map(p => p.id);
   const rank = f => { const e = eligible(f)[0]; return e ? line.indexOf(e.id) : Infinity; };
@@ -1304,6 +1402,9 @@ function queueUpNext() {
   const free = onCourt();
   const scheduledCourt = reservation && ![...reserved].some(id=>free.has(id)||taken.has(id)) ? open.find(c=>c.format===reservation.format&&!c.manual&&!validPlan(c)&&(!reservation.assignedCourt||c.id===reservation.assignedCourt)) : null;
   reserved.forEach(id=>taken.add(id));
+  // Settled games go to whichever court frees first; their players are kept out of other automatic picks.
+  const settled = S.tournament ? [] : storedNext(), used = new Set();
+  const promised = new Set(settled.flatMap(g => [...g.a, ...g.b]));
   const out = [];
   for (const c of open) {
     const ms = manualSlots(c);
@@ -1314,7 +1415,15 @@ function queueUpNext() {
     const pl = validPlan(c);
     if (pl) { out.push({ format: c.format, a: players(pl.a), b: players(pl.b), court: c.id, options: 2 }); continue; }
     if (scheduledCourt?.id===c.id) { out.push({format:c.format,a:players(reservation.a),b:players(reservation.b),court:c.id,options:1,note:'Scheduled',scheduled:reservation.id}); continue; }
-    let p = pick(c.format, eligible(c.format).filter(x => !taken.has(x.id)), c.shuffles || 0, true);
+    const waiting = new Set(eligible(c.format).map(x => x.id));
+    const g = settled.find(g => !used.has(g) && g.format === c.format && [...g.a, ...g.b].every(id => waiting.has(id) && !taken.has(id)));
+    if (g) {
+      used.add(g); [...g.a, ...g.b].forEach(id => { taken.add(id); booked.add(id); });
+      out.push({ format: c.format, a: players(g.a), b: players(g.b), court: c.id, options: 2, settled: true, note: g.note || null, ...(g.a.length === 2 && !rematchAllowed(g.a, g.b) ? { rematchFallback: true } : {}) }); continue;
+    }
+    // ponytail: a court never sits empty to protect a settled game; the games it breaks are dropped when it starts
+    let p = pick(c.format, eligible(c.format).filter(x => !taken.has(x.id) && !promised.has(x.id)), c.shuffles || 0, true)
+      || pick(c.format, eligible(c.format).filter(x => !taken.has(x.id)), c.shuffles || 0, true);
     if (!p && reservation && !scheduledCourt && !borrowed) {
       p=pick(c.format,eligible(c.format).filter(x=>!booked.has(x.id)),c.shuffles||0,true);
       if (p) { borrowed=true; p.note=[p.note,'scheduled hold relaxed to avoid an idle court'].filter(Boolean).join(' · '); }
@@ -1322,12 +1431,8 @@ function queueUpNext() {
     if (!p) continue;
     p.court = c.id; [...p.a, ...p.b].forEach(x => { taken.add(x.id); booked.add(x.id); }); out.push(p);
   }
-  // Busy courts: who's next there once the current game ends, earliest-started court first.
-  // ponytail: a guess from who's waiting now; the players coming off other courts can change it
-  for (const c of S.courts.filter(c => c.match).sort((x, y) => x.match.start - y.match.start)) {
-    const p = pick(c.format, eligible(c.format).filter(x => !taken.has(x.id)), 0);
-    if (p) { p.court = c.id; [...p.a, ...p.b].forEach(x => taken.add(x.id)); out.push(p); }
-  }
+  // After the games on court: the projected games, which go to whichever court frees first.
+  if (!S.tournament) out.push(...projectedGames(settled.filter(g => !used.has(g))));
   return out;
 }
 let memo = null; // one run of the matching shared by everything a render (or a shuffle) asks; null = compute fresh
@@ -1348,6 +1453,8 @@ const shuffleOptions = c => (!S.tournament && !c.match) ? (nextPairing(c)?.optio
 function shuffleCourt(id) {
   if(scheduledOnCourt(id))return;
   const c = courtById(id); if (!c || c.match || c.manual) return;
+  const shown = nextPairing(c); // a settled game shown here: shuffling sets it aside, so the court picks afresh
+  if (shown?.settled) { const ids = [...shown.a, ...shown.b].map(x => x.id).sort().join(); S.nextGames = (S.nextGames || []).filter(g => [...g.a, ...g.b].sort().join() !== ids); }
   // One run of the matching for every court, read before any plan below changes it; skipped when nothing else needs keeping.
   const needed = c.locked != null || S.courts.some(o => o.id !== id && !o.match);
   const [keep, here] = !needed ? [[], null] : withMatching(() => [
@@ -1493,14 +1600,24 @@ function fill(cid, shown) {
   if (!p.scheduled && held && [...p.a,...p.b].some(x=>[...held.a,...held.b].includes(x.id))) held.idleReleased=true;
   c.match = { a: p.a.map(x => x.id), b: p.b.map(x => x.id), start: Date.now(), tm: p.match ?? null, scheduled:p.scheduled ?? null, jumpers:p.scheduled ? scheduledJumpers([...p.a,...p.b].map(x=>x.id)) : null };
   c.shuffles = 0; c.plan = null; c.locked = null;
-  refreshSchedule();
+  if (S.nextGames) { const on = new Set([...c.match.a, ...c.match.b]); S.nextGames = S.nextGames.filter(g => ![...g.a, ...g.b].some(id => on.has(id))); }
+  refreshSchedule(); settleNext();
 }
 
-/** Standings score, 0–100: the win rate with two extra wins and two extra losses, so one or two lucky games can't top
-    the table. Game length doesn't count. Equal records score exactly the same, a draw. A cancelled game doesn't count. */
+/** Standings score: 50, plus 100 × (wins − wins the levels predicted) ÷ (games + 4). Each game predicts a win chance from the
+    two teams' average levels (the same curve as level checks), so beating stronger sides earns a lot, beating weaker ones
+    little, and losing to weaker sides costs a lot. The 4 extra games pull a short night towards 50, so one or two lucky
+    games can't top the table. Game length doesn't count; a cancelled game doesn't count; a removed player's side counts as even. */
 function score(id) {
-  const mine = counted().filter(r => r.a.includes(id) || r.b.includes(id));
-  return (mine.filter(r => (r.winner === 0 ? r.a : r.b).includes(id)).length + 2) / (mine.length + 4) * 100;
+  const avg = ids => { const v = ids.map(x => P(x)?.skill).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  let n = 0, edge = 0;
+  for (const r of counted()) {
+    const mine = r.a.includes(id) ? r.a : r.b.includes(id) ? r.b : null; if (!mine) continue;
+    const us = avg(mine), them = avg(mine === r.a ? r.b : r.a);
+    edge += ((r.winner === 0 ? r.a : r.b) === mine ? 1 : 0) - (us == null || them == null ? 0.5 : 1 / (1 + 10 ** ((them - us) / SPREAD)));
+    n++;
+  }
+  return 50 + 100 * edge / (n + 4);
 }
 /** Places for scores sorted high to low: equal scores (equal records) share a place, and the next score takes the
     next place: 1, 1, 1, 2, 3, 3. */
@@ -1520,15 +1637,16 @@ function finish(cid, winner) {
   const now = Date.now();
   if (winner != null) [...m.a, ...m.b].forEach((id, n) => { const p = P(id); if (p) { p.readyAt = now + n; p.first = false; p.since = now; } });
   c.match = null;
-  if (winner != null) { const target = catchUpTarget(); for (const p of S.players) if (p.catchUp && played(p.id) >= target) delete p.catchUp; } // Catch Up switches itself off at the average
+  if (winner != null) { const target = catchUpTarget(); for (const p of S.players) if (p.catchUp === true && played(p.id) >= target) delete p.catchUp; } // Catch Up switches itself off at the average; a session-driven late arrival stops by reaching it
   refreshSchedule();
   if (winner != null) c.manual = null; // a finished game ends manual mode; a cancelled one keeps the lineup, like Undo Start
+  settleNext();
 }
 /** End Session: games still on court are cancelled, then the session is marked ended. */
 function endSession() { for (const c of S.courts) if (c.match) finish(c.id, null); S.ended = Date.now(); normalizeEnd(); refreshSchedule(); }
 function deleteResult(i) {
   S.results.splice(i, 1); // levels are fixed: old stored rating changes are ignored
-  normalizeEnd(); refreshSchedule();
+  normalizeEnd(); refreshSchedule(); settleNext();
 }
 /** Corrects a finished game's result (0 = team A won, 1 = team B, null = cancelled). Places in line and levels aren't touched. */
 function setWinner(i, winner) {
@@ -1702,7 +1820,7 @@ function nextSession(keepPlayers) {
     // marked present as they arrive; locked teammates carry over
     players: keepPlayers ? S.players.map((p, n) => ({ id: ids.get(p.id), name: p.name, skill: p.skill, pref: 'any', paused: false, readyAt: now + n, away: true,
       lock: (p.lock && ids.get(p.lock)) || null, rated: p.rated != null ? p.rated + played(p.id) : null })) : [],
-    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching, ...(S.wide?{wide:true}:{}),
+    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching, ...(S.wide?{wide:true}:{}), ...(S.lateCatchUp?{lateCatchUp:true}:{}),
   };
 }
 /** The latest version of everyone in these sessions (by name, ignoring case), with their rated games carried forward. */
@@ -2140,16 +2258,24 @@ function sidePanel() {
   const t = S.tournament, next = upNext();
   let up = '';
   if (t) { if (next.length) up = section('Up Next', next.map(p => upRow(t.matches[p.match].label, p.format, p)).join('')); }
-  else if (S.courts.some(c => c.match)) up = section('After this game · projected', S.courts.filter(c => c.match).map(c =>
-    upRow(`${c.name} · ${c.format}${c.match ? ' · after this game' : ''}`, c.format, next.find(p => p.court === c.id))).join(''));
+  else if (S.courts.some(c => c.match)) {
+    const proj = next.filter(p => p.projected), n = S.courts.filter(c => c.match).length;
+    const alts = proj.some(p => Object.keys(p.alts).length);
+    up = section('After these games · projected', Array.from({ length: n }, (_, i) =>
+      upRow(`${NEXT_FREE[i] || `Court free #${i + 1}`} · ${proj[i]?.format || 'doubles'}`, proj[i]?.format || 'doubles', proj[i])).join(''),
+      alts ? '(A / B): whoever finishes first plays.' : '');
+  }
   const ends = S.ended == null && endsAt() ? section('', `<div class="row-cell strong">${esc(lengthLabel(S))}</div>`) : '';
   return ends + (up ? `<div class="projected">${up}</div>` : '') + (t ? tournamentSections(t) : queueSection());
 }
 
-/** One court's projected next game, with neutral separators. */
+const NEXT_FREE = ['Next free court', 'Second free court', 'Third free court', 'Fourth free court', 'Fifth free court', 'Sixth free court'];
+/** A projected name: the player, or "Ana / Eli" when whoever finishes first plays. */
+const projName = (p, x) => { const alt = ((p.alts || {})[x.id] || []).map(id => (P(id) || { name: 'Removed player' }).name); return alt.length ? `(${[x.name, ...alt].join(' / ')})` : x.name; };
+/** One projected game, with neutral separators. */
 function upRow(label, f, p) {
   return `<div class="row-cell up"><span class="fmt ${f}">${esc(label)}</span>${p
-    ? `<b>${esc(p.a.map(x => x.name).join(' & '))}</b><span class="vs">VS</span><b>${esc(p.b.map(x => x.name).join(' & '))}</b>`
+    ? `<b>${esc(p.a.map(x => projName(p, x)).join(' & '))}</b><span class="vs">VS</span><b>${esc(p.b.map(x => projName(p, x)).join(' & '))}</b>`
     : `<span class="muted small">${waitingMessage(f)}</span>`}</div>`;
 }
 
@@ -2265,7 +2391,7 @@ function menuSpec({ kind, id }) {
       it('Edit Name or Level', 'edit', { id, icon: 'pencil' }),
       it(p.paused ? 'Back In' : 'Sit Out', 'pause', { id, icon: p.paused ? 'play' : 'pause' }),
       it('Move to Front', 'front', { id, icon: 'toFront' }),
-      ...(p.catchUp || played(p.id) < catchUpTarget() ? [it(p.catchUp ? 'Stop Catching Up' : 'Catch Up', 'catchUp', { id, icon: 'toFront' })] : []),
+      it(wantsCatchUp(p) ? 'Stop Catching Up' : 'Catch Up', 'catchUp', { id, icon: 'toFront' }),
       it('Not Here', 'away', { id, icon: 'personSlash' }), { divider: true },
       it('Remove from Session', 'askRemove', { id, icon: 'trash', danger: true })] }; }
     case 'remove': { const p = P(id); if (!p) return null; return { confirm: true, title: `Remove ${p.name}?`,
@@ -2327,7 +2453,7 @@ const HOW = {
   ratings: ['Seven levels: **Low beginner, High beginner, Low interm, High interm, Low adv, High adv, Pro**.',
     "You set each player's level. Wins and losses never change it.",
     '🔥 3+ wins in a row and 🧊 3+ losses in a row are display only; they never change matching.',
-    "**Standings** use the win rate with 2 extra wins and 2 extra losses, so a lucky night can't top the table. You need 75% of the night's typical games to be ranked."],
+    "**Standings** score each game by who you beat: a win over stronger players earns more than a win over weaker ones, and a loss to weaker players costs more. A short night is pulled towards 50, so a lucky night can't top the table. You need 75% of the night's typical games to be ranked."],
 };
 function howItWorks() {
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), rows = items => items.map(t => `<div class="row-cell">${md(t)}</div>`).join('');
@@ -2555,9 +2681,9 @@ function renderModal() {
           <b aria-hidden="true">${esc(who)}</b><span class="rec" aria-hidden="true">${rec ? `<span>${rec}</span>` : ''}<span>${g[0].sc.toFixed(1)}</span></span>
           <div class="block" aria-hidden="true">${i + 1}</div></div>`; }).join('')}</div></div>` : '';
       const srow = (r, rank) => `<div class="row-cell srow"><span class="rank ${rank && rank <= 3 ? 'm' + rank : ''}" aria-label="${rank ? 'Rank ' + rank : 'Not ranked'}">${rank || '–'}</span><b>${esc(r.p.name)}</b><span class="stats">
-          ${stat(r.w, 'Won')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.sc.toFixed(1) : null, 'Score')}</span></div>`;
+          ${stat(r.w, 'Won')}${stat(r.n - r.w, 'Lost')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.sc.toFixed(1) : null, 'Score')}</span></div>`;
       body = all.length ? podium + (rows.length ? section(top.length ? 'Ranked' : '', rows.map((r, i) => srow(r, place[i])).join(''),
-        `Ranked by Score: the win rate, starting everyone at 50 (two extra wins and two extra losses) so one or two lucky games can't top the table. Equal scores share a place. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
+        `Ranked by Score: starts at 50 and moves by how each result compares with what the two teams' levels predicted, so beating stronger players is worth more than beating weaker ones. Four extra games at 50 keep one or two lucky games from topping the table. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
         + (others.length ? section(`Not ranked · played under ${minimum}`, others.map(r => srow(r, null)).join('')) : '')
         : section('', '<div class="row-cell muted">No players yet.</div>');
     } else {
@@ -2583,7 +2709,7 @@ function renderModal() {
         <button aria-pressed="${!t}" data-act="mode" data-mode="queue">Queue</button>
         <button aria-pressed="${!!t}" data-act="mode" data-mode="tournament">Tournament</button></div></div>`,
         'Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.');
-    const matching = !t ? section('Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div>`, matchingHelp()) : '';
+    const matching = !t ? section('Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div><div class="row-cell split"><span>Late arrivals catch up</span><span class="seg small" role="group" aria-label="Late arrivals catch up"><button data-act="lateCatchUp" data-v="" aria-pressed="${!S.lateCatchUp}">Off</button><button data-act="lateCatchUp" data-v="1" aria-pressed="${!!S.lateCatchUp}">On</button></span></div>`, matchingHelp() + " Late arrivals catch up: everyone who arrived 30+ minutes after the first game goes ahead of the line until they reach the night's average; switch it off for one player from their menu.") : '';
     const lineups = section('Lineups', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>
         <button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`);
     const courtsSec = section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
@@ -3196,11 +3322,11 @@ document.addEventListener('click', e => {
     case 'lockAdd': if (m.a && m.b) setLock(m.a, m.b); m.adding = false; save(); return renderModal();
     case 'unlock': setLock(id, null); save(); return renderModal();
     case 'lock': { const side = +b.dataset.side; lockSide(id, courtById(id)?.locked === side ? null : side); break; }
-    case 'undoStart': courtById(id).match = null; break;
+    case 'undoStart': courtById(id).match = null; settleNext(); break;
     case 'setPref': P(id).pref = b.dataset.v; break;
     case 'front': { const p = P(id); p.readyAt = Math.min(...S.players.map(x => x.readyAt)) - 1000; p.first = true; break; }
     case 'pause': { const p = P(id); p.paused = !p.paused; break; }
-    case 'catchUp': { const p = P(id); if (p.catchUp) delete p.catchUp; else p.catchUp = true; break; }
+    case 'catchUp': toggleCatchUp(id); break;
     case 'arrive': arrive(id); break;
     case 'away': P(id).away = true; break;
     case 'askRemove': return openMenu('remove', id, rect);
@@ -3229,6 +3355,7 @@ document.addEventListener('click', e => {
     case 'openSession': view = 'dash'; home = false; ui.modal = null; renderModal(); switchTo(id); updateUrl(); return;
     case 'reopen': { const x = sessions.get(id); if (x) { x.ended = null; writeSession(x); } render(); return renderModal(); }
     case 'wide': if(b.dataset.v)S.wide=true;else delete S.wide; save(); render(); return renderModal();
+    case 'lateCatchUp': if(b.dataset.v)S.lateCatchUp=true;else delete S.lateCatchUp; save(); render(); return renderModal();
     case 'sessHours': S.hours = Math.min(6, Math.max(1, (S.hours ?? 2) + +b.dataset.d)); save(); return renderModal();
     case 'nsStep': { const k = b.dataset.k, [lo, hi] = k === 'courts' ? [1, 8] : [1, 6]; m[k] = Math.min(hi, Math.max(lo, m[k] + +b.dataset.d)); return renderModal(); }
     case 'nsPick': { const n = b.dataset.name; m.picked = m.picked.includes(n) ? m.picked.filter(x => x !== n) : [...m.picked, n]; return syncNewSession(); }
@@ -3508,12 +3635,43 @@ function queueMatchingSelfCheck() {
   console.assert(ids(S.courts[0]) && c2 && new Set((ids(S.courts[0]) + ',' + c2).split(',')).size === 8, 'two doubles courts both get a game');
   for (let i = 0; i < 3; i++) shuffleCourt(S.courts[0].id);
   console.assert(ids(S.courts[1]) === c2 && ids(S.courts[0]), 'shuffling one court leaves the other alone');
-  // Standings: 5 of 5 beats 6 of 7; game length doesn't count, so equal records draw; draws share a place.
+  // Projected games: 12 players, 2 courts. Names shown without an alternative are what starts; courts never sit empty.
+  {
+    const realNow = Date.now; let t = 1e6; Date.now = () => t;
+    S = { players: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => pl(i % 3 ? 3 : 2.6, i)), courts: [court('C1', 'doubles'), court('C2', 'doubles')], results: [], tournament: null };
+    const key = p => [...p.a, ...p.b].map(x => x.id).sort().join();
+    for (const c of S.courts) fill(c.id, nextPairing(c));
+    let alts = 0, bumped = 0;
+    for (let n = 0; n < 12; n++) {
+      const proj = upNext().filter(p => p.projected);
+      console.assert(proj.length >= 1, 'busy courts show a projected game');
+      alts += proj.filter(p => Object.keys(p.alts).length).length;
+      const c = S.courts[n % 2]; t += 60000; finish(c.id, 0);
+      const shown = nextPairing(c);
+      console.assert(shown, 'a freed court never sits empty');
+      if (!Object.keys(proj[0].alts).length && key(proj[0]) !== key(shown)) bumped++;
+      fill(c.id, shown);
+    }
+    console.assert(alts > 0, 'the second game shows "A / B" while it depends on who finishes first');
+    console.assert(bumped === 0, 'a fully named projected game is what the next free court starts');
+    // A settled game survives a newcomer on 0 games, and is dropped when one of its players sits out.
+    const g = S.nextGames?.[0];
+    console.assert(g, 'a projected game without alternatives is settled');
+    S.players.push({ ...pl(3, 99), readyAt: 0 }); settleNext();
+    console.assert(S.nextGames?.[0] && key({ a: g.a.map(id => ({ id })), b: g.b.map(id => ({ id })) }) === key({ a: S.nextGames[0].a.map(id => ({ id })), b: S.nextGames[0].b.map(id => ({ id })) }), 'a newcomer does not bump a settled game');
+    P(g.a[0]).paused = true; settleNext();
+    console.assert(!(S.nextGames || []).some(x => x.a.includes(g.a[0]) || x.b.includes(g.a[0])), 'sitting out drops the settled game');
+    Date.now = realNow;
+  }
+  // Standings: score follows who you beat; game length doesn't count, so equal records against equal opponents draw; draws share a place.
   const game = (w, l, mins = 10, won = true) => ({ a: [w], b: [l], winner: won ? 0 : 1, start: 0, end: mins * 60000 });
-  S = { players: [], courts: [], results: [...Array(6).fill(game('A', 'X')), game('A', 'X', 10, false), ...Array(5).fill(game('B', 'X'))], tournament: null };
-  console.assert(score('B') > score('A'), '5 of 5 should rank above 6 of 7');
-  S.results = [...Array(7).fill(game('A', 'X', 4)), game('A', 'X', 4, false), ...Array(7).fill(game('B', 'X', 20)), game('B', 'X', 20, false)];
-  console.assert(score('A') === score('B'), "game length doesn't count: equal records draw");
+  const sp = (id, skill) => ({ id, name: id, skill });
+  S = { players: [sp('A', 3.4), sp('B', 3.4), sp('W', 1), sp('H', 5)], courts: [], results: [...Array(5).fill(game('A', 'W')), ...Array(5).fill(game('B', 'H'))], tournament: null };
+  console.assert(score('B') > score('A'), 'beating stronger players scores above beating weaker ones');
+  S.results = [...Array(4).fill(game('A', 'W')), game('A', 'W', 10, false), ...Array(4).fill(game('B', 'H')), game('B', 'H', 10, false)];
+  console.assert(score('A') < score('B'), 'losing to a weaker player costs more than losing to a stronger one');
+  S.results = [...Array(7).fill(game('A', 'W', 4)), game('A', 'W', 4, false), ...Array(7).fill(game('B', 'W', 20)), game('B', 'W', 20, false)];
+  console.assert(score('A') === score('B'), "game length doesn't count: equal records against equal opponents draw");
   console.assert(places([70, 70, 70, 64, 61, 61, 50]).join() === '1,1,1,2,3,3,4', 'draws share a place; the next score takes the next place');
   S = { players: [pl(3, 1), pl(3, 2)], courts: [], results: [{ winner: 0, a: ['p1-3'], b: ['x'] }], tournament: null };
   console.assert(queue()[0].name === '2', 'fewer games goes first');
@@ -3531,11 +3689,21 @@ function queueMatchingSelfCheck() {
     console.assert(catchingUp(P('K')) && queue().slice(0, 2).map(p => p.name).join() === 'R,D', 'catching up never sends someone straight back on before the rested');
     S.players.push({ ...pl(4.2, 9), id: 'E', name: 'E' }, { ...pl(4.2, 10), id: 'F', name: 'F' });
     S.results.splice(2, 0, cg(['A', 'B'], ['C', 'D']), cg(['A', 'B'], ['C', 'D'])); // keeps K below the average
-    const mixedLevels = pick('doubles', eligible('doubles'));
-    console.assert(!mixedLevels || ![...mixedLevels.a, ...mixedLevels.b].some(p => p.id === 'K'), 'no straight back unless all four are at one level');
-    P('E').skill = 3;
-    const oneLevel = pick('doubles', eligible('doubles'));
-    console.assert([...oneLevel.a, ...oneLevel.b].map(p => p.id).sort().join() === 'D,E,K,R', 'straight back for a player catching up when rested players at their level fill the game');
+    const enough = pick('doubles', eligible('doubles'));
+    console.assert(enough && ![...enough.a, ...enough.b].some(p => p.id === 'K'), 'no straight back while the rested players can fill the open courts');
+    P('F').paused = true; // 3 rested for 1 open doubles court
+    const fewRested = pick('doubles', eligible('doubles'));
+    console.assert(fewRested && [...fewRested.a, ...fewRested.b].some(p => p.id === 'K') && /catching up/.test(fewRested.note || ''), "straight back for a player catching up when the rested can't fill the open courts");
+    P('F').paused = false;
+    // Late arrivals catch up: the session switch turns it on for anyone given arrival credit, unless switched off for them.
+    delete P('K').catchUp;
+    console.assert(!catchingUp(P('K')), 'Catch Up is off by default');
+    S.lateCatchUp = true;
+    console.assert(catchingUp(P('K')) && !wantsCatchUp(P('R')), 'the session switch covers late arrivals only');
+    toggleCatchUp('K');
+    console.assert(P('K').catchUp === false && !catchingUp(P('K')), 'switching one late arrival off overrides the session switch');
+    toggleCatchUp('K'); delete S.lateCatchUp;
+    console.assert(P('K').catchUp === true && catchingUp(P('K')), 'switching back on');
     S.players.splice(-2); S.results.splice(2, 2);
     S.courts[0].match = { a: ['K', 'R'], b: ['D', 'A'], start: 0 };
     finish(S.courts[0].id, 0);

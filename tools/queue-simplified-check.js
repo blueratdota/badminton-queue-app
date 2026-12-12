@@ -40,7 +40,10 @@ try{
  s=fixture(Array(5).fill(3));s.courts.pop();s.players[4].away=true;
  for(let game=0;game<2;game++){p.fill(s.courts[0].id);now+=12*60000;p.finish(s.courts[0].id,game%2);}
  p.arrive('p4');assert(!s.players[4].credit,'first-30-minute arrival still has zero credit');
- const arrivalGame=p.nextPairing(s.courts[0]);assert(arrivalGame&&[...arrivalGame.a,...arrivalGame.b].some(x=>x.id==='p4'),'recall enough two-game returners to serve an early fifth arrival');
+ let arrivalGame=p.nextPairing(s.courts[0]);
+ // A game already projected without alternatives stays fixed; the arrival plays in the game after it.
+ if(arrivalGame?.settled&&![...arrivalGame.a,...arrivalGame.b].some(x=>x.id==='p4')){p.fill(s.courts[0].id,arrivalGame);now+=12*60000;p.finish(s.courts[0].id,0);arrivalGame=p.nextPairing(s.courts[0]);}
+ assert(arrivalGame&&[...arrivalGame.a,...arrivalGame.b].some(x=>x.id==='p4'),'recall enough two-game returners to serve an early fifth arrival');
  p.fill(s.courts[0].id,arrivalGame);assert(s.courts[0].match);
  // Twelve newcomers can push every regular outside the old twelve-player search window.
  function arrivalWave(minute=60){

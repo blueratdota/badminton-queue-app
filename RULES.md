@@ -12,7 +12,7 @@ The rules the iPad app and the web version follow, as of Oct 27, 2026. Both are 
 - **Dashboard layout:** The iPad dashboard adapts to both available width and text size. At standard text sizes, iPad mini portrait keeps courts beside the queue and landscape fits two court columns when there is room. At larger text sizes, portrait switches to **Courts / Queue** tabs; wider layouts retain a larger queue panel and fewer, wider court columns as needed. Player names wrap at full text size, arrival rows put levels below names and keep **Here** on one line, and queue guidance expands under **Queue rules**. The toolbar uses **Start All** at larger text sizes. The web app also works on phones and laptops: narrow screens use **Courts / Queue** tabs, and wider screens show both together. Court cards show **Playing**, **Ready** or **Waiting** (ended sessions show **Ended**), with full-contrast player names. Courts in play have a deep red surface; ready courts use cyan. The text label and game timer also distinguish active games. **Start Ready Courts** starts the displayed lineups. The sidebar's **After this game · projected** lineups are estimates for busy courts; ready lineups appear on their court cards. Tournament Up Next remains in the sidebar.
 - **Shuttle animation:** playing courts keep the animated shuttlecock, its shadow and flight arc. Each court has its own rally speed (0.9–1.55 seconds per shot) with varied landing positions and arc heights on each shot. Redrawing keeps its flight continuous. Reduce Motion hides the animation.
 - **Inside a session:** Standings (trophy), Session Players (person-plus menu) and **Session Settings** (⚙︎) belong to that session only.
-- **Session Settings**, top to bottom: **Session** (name, length, time left); **Mode** (Queue or Tournament); **Matching** (queue mode: How Matching Works, 3 levels to avoid repeats); **Lineups** (Locked Teammates, Scheduled Matches); **Courts** (count and Add Court); **This iPad** (Appearance and the install's expiry; applies to every session; web: **This device**, with Appearance and Export/Import Data Code); then **End Session** (or **Reopen Session** when ended) and **Delete Session** last.
+- **Session Settings**, top to bottom: **Session** (name, length, time left); **Mode** (Queue or Tournament); **Matching** (queue mode: How Matching Works, 3 levels to avoid repeats, Late arrivals catch up); **Lineups** (Locked Teammates, Scheduled Matches); **Courts** (count and Add Court); **This iPad** (Appearance and the install's expiry; applies to every session; web: **This device**, with Appearance and Export/Import Data Code); then **End Session** (or **Reopen Session** when ended) and **Delete Session** last.
 - **Export Data / Import Data:** transfer all sessions, players, levels, results, locked teammates, courts, tournaments and scheduled matches using one copyable text code. Choose **Copy Code**, send the text to the other device, and paste it into **Import Data** there; no file is needed. On iPad, both actions are in **Home → Data**; on the web they are in Session Settings → This device. Matching session IDs are replaced; other sessions are kept. Player lists include present, absent and sitting-out players, with their levels (older decimal ratings transfer unchanged and read as their nearest level). Invalid or incomplete codes leave existing data untouched. Dates and team fields are converted between iPad and web; old web JSON can also be pasted. This is a snapshot, not automatic sync.
 - **Session:** one night of play. It keeps its own players, courts, results and (optionally) a tournament.
   - **Length:** once the first game starts, the queue panel shows "until 9:30 PM · 1 hr, 20 min left" (on the menu too). It's a reminder only; nothing stops at the end.
@@ -33,7 +33,7 @@ The rules the iPad app and the web version follow, as of Oct 27, 2026. Both are 
   - Edit Name or Level
   - Sit Out / Back In
   - Move to Front
-  - Catch Up / Stop Catching Up (shown when the player is behind the average, or already catching up; see §2)
+  - Catch Up / Stop Catching Up (always shown; switches Catch Up on or off for this player, overriding the session's Late arrivals catch up; see §2)
   - Remove from Session (asks for confirmation)
 - **Appearance** (Settings): System, Light or Dark.
 - **This iPad copy** (Settings, iPad only): how many days are left before the installed copy must be reinstalled from Xcode, read from its signing profile (7 days on a free developer account).
@@ -44,7 +44,8 @@ Everyone off court is in line in this order:
 
 1. **Moved to Front**, by hand. This lasts until their next game ends.
 2. **Just came off court:** the four from the most recently finished game go behind everyone rested, even if they're behind on games, so nobody is called straight back on court. (A late arrival's credit can leave them the fewest games after their first game; this keeps them from going straight back.)
-3. **Catching up:** a player with **Catch Up** on (off by default) whose games actually played are below the average games played by everyone here, rounded down (arrival credit isn't counted). They go ahead of everyone rested, but still behind rule 2, so they're not called straight back on court while rested players can play. **One exception:** if they just came off and three rested players (one, in singles) at exactly their level are waiting, that game goes on straight away, unless someone was Moved to Front or one of them has a locked teammate. Catch Up switches itself off when a game finishes and they've reached that average; the queue row shows "catching up" while it's working.
+3. **Catching up:** a player with **Catch Up** on (off by default; or on for them through **Late arrivals catch up**, below) whose games actually played are below the average games played by everyone here, rounded down (arrival credit isn't counted). They go ahead of everyone rested, but still behind rule 2, so they're not called straight back on court while rested players can play. **One exception:** only when the rested players waiting can't fill the open courts of that format (e.g. 2 open doubles courts need 8 rested players; with 7 or fewer), a catching-up player who just came off leads the next game, with the rested players and the usual level and team rules. With enough rested players there's never a straight-back call. Moved to Front and locked teammates keep the normal rules. Catch Up switches itself off when a game finishes and they've reached that average; the queue row shows "catching up" while it's working.
+   - **Late arrivals catch up** (Session Settings → Matching, off by default): Catch Up is on for every late arrival, meaning anyone given an arrival credit (marked present 30+ minutes after the first game). Switching it off for one player in their menu overrides the session switch. A new session copies it. They stop once they reach the average.
 4. **Fewest games counted.** Actual completed games plus arrival credit and any remaining scheduled-match priority penalty. Played and standings still show actual games.
 5. **Longest rested:** earliest to come off court or arrive.
 
@@ -73,12 +74,22 @@ Credit only affects queue order. Standings and game counts show games actually p
 
 ## 4. Up Next
 
-- **Up Next lists every court.** Each shows its name and format, plus "after this game" if it's still playing.
+- **Up Next lists every court.** Each shows its name and format, plus "after this game" if it's still playing. (Web: see "Projected games" below.)
 - **Each game is on three lines:** Team 1, a red **VS**, then Team 2.
 - **A court that can't be filled** shows "Waiting for available players".
 - **Open courts show their actual next game.** It's the same one the court preview shows and Start uses.
-- **Busy courts show a best guess** from who's waiting now. Players coming off other courts can change it.
+- **Busy courts show a best guess** from who's waiting now. Players coming off other courts can change it. (iPad; the web uses projected games.)
 - **Every open court gets its own game,** and nobody is picked for two courts.
+
+### Projected games (web)
+
+- **One projected game per busy court, in order:** "Next free court", "Second free court" and so on. Each goes to whichever court frees up first, so a court finishing early doesn't reshuffle the names.
+- **Players coming off court are included.** The app plays the night forward: courts finish, and each freed court starts its next game through the normal matching. A player who would be called straight back (a small roster, say 12 players on 2 courts) is named.
+- **"(Ana / Eli)" means whoever finishes first plays.** The app tries each busy court as the first to finish. A player who is in the game whichever court finishes first is named alone; a slot that depends on it shows the alternatives. Once a court finishes, the slot settles to one name.
+- **A game named without alternatives stays fixed.** It's kept until it starts, even if a newcomer or someone with fewer games turns up; they go into a later game.
+- **A fixed game is dropped only** if one of its players leaves, sits out or can no longer play that format, or the game breaks the level range, the rematch cooldown or a lock. Only that game is worked out again.
+- **Start begins the fixed game** on the first free court of its format. If none can start there, the court picks from players not in a fixed game; failing that, from everyone free, dropping the fixed games it breaks. A court never sits empty to protect a projection.
+- **Shuffle, a locked side, hand-set lineups, manual courts and scheduled matches still come first.** Shuffling a court that shows a fixed game sets that game aside.
 
 ## 5. Doubles matching
 
@@ -171,15 +182,18 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 
 ## 11. Standings
 
-- **Ranked by Score** (0–100, one decimal), **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
-- **Score:**
-  - The win rate, with 2 extra wins and 2 extra losses for everyone (a score of 50 to start), so one or two lucky games can't top the table: (wins + 2) ÷ (games + 4) × 100.
+- **Ranked by Score** (one decimal), **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
+- **Score (web version; the iPad app still uses the win-rate score below until it is updated):**
+  - Everyone starts at 50. Each game moves the score by what happened minus what the two teams' levels predicted: 50 + 100 × (wins − predicted wins) ÷ (games + 4). Each game's predicted chance comes from the two teams' average levels (`SPREAD`: about 2½ levels apart is a ~90% favourite), the same curve the level checks use. Beating stronger players is worth a lot, beating weaker ones little, and losing to weaker players costs a lot. Partners count: a team's strength is its average.
+  - The 4 extra games at 50 pull a short night towards 50, so one or two lucky games can't top the table. Scores are not capped at 0–100.
+  - Because scores depend on who you faced, equal records rarely tie.
+  - iPad (until updated): the win rate with 2 extra wins and 2 extra losses, (wins + 2) ÷ (games + 4) × 100.
   - **Game length doesn't count**: games to 11 points and to 21 last very different times, so a quick win isn't worth more.
-  - **Draws:** equal scores share a place, and the next score takes the next place (1, 1, 1, 2, 3, 3). On the podium, everyone sharing a place stands on that step together.
+  - **Draws:** exactly equal scores share a place, and the next score takes the next place (1, 1, 1, 2, 3, 3). On the podium, everyone sharing a place stands on that step together.
   - Cancelled games don't count.
 - **Podium:** the top 3 places (with at least one win; a shared place puts everyone on the same step), shown 2nd · 1st · 3rd on an arena stage (floodlights, net and posts, court lines, a shuttle's flight, crossed rackets), with a gold shuttlecock above the winner and medal-coloured initials.
 - **The list** shows each player's rank, in gold, silver and bronze for the top 3; anyone yet to play has no rank.
-- **Columns:** Won, Played, Win % (rounded) and Score.
+- **Columns:** Won, Lost, Played, Win % (rounded) and Score.
 - **Match History** lists every game with court, time, length and winner. Tap a game to edit it (see Finish Game above).
 - **Standings open full screen.** The scoring explanation is omitted from the screen. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
 - **Generate Screenshot** (camera) creates one full-length image with the session title, podium and every standings row, including Not ranked. Preview it, then use **Save to Photos** to add the full image to the photo library, or **Share** to send it. The app asks only for permission to add photos and confirms when saving succeeds; if permission is denied, it explains how to allow it in Settings. The export uses a readable light appearance and standard text size, independent of the iPad’s display settings.
@@ -217,12 +231,15 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 | Recall lead limit | normally zero; with fewer than four rested players, the smallest lead needed to fill four slots |
 | Playing up on a win streak | 3 wins in a row (`streakLength`); one level up, doubles only |
 | 3 levels to avoid repeats | optional; up to 3 levels (`wideSpread` 3) with exactly even teams |
+| Catch Up straight back | only when rested players waiting < players needed to fill the open courts of that format (`catchUpReturn`) |
+| Late arrivals catch up | optional session switch; covers players with an arrival credit (`lateCatchUp`) |
 | Exact-team rematch cooldown | both exact doubles teams must complete one game against another team; fallback when no game is possible and the full eligible waiting line has at most 8 players (`rematchFallbackPlayers`), or at any size when the only game left would not be balanced |
 | Locked-team rematch cooldown | two other completed games per participant; automatic games only |
 | Locked teammates | opponents' level total 1 below through 3 above the pair's; release after 30 minutes only; three-win cooldown retained |
 | Win chance from levels | about 2½ levels apart for a ~90% favourite (`levelSpread` 2.5); used for simulated winners and level checks |
 | Level checks | last 40 games since the level was set (`levelWindow`); at least 30 games in 2+ sessions (`levelMinGames`, `levelMinSessions`); 8 more / fewer wins than expected (`promoteMargin`, `demoteMargin`); 3 wins against higher levels to move up (`promoteHigherWins`); Not yet: 10 more games (`snoozeGames`) |
-| Standings: win / loss value | 0.93–1.0 / 0–0.1 |
+| Standings score (web) | start 50; 4 extra games (`n + 4`); win chance from the levels' average gap (`SPREAD` 2) |
+| Projected games (web) | one per busy court; one play-forward per busy court (each first to finish once, the rest in start order) |
 | Shuttle animation (visual only) | each court: 0.9–1.55 seconds per shot; varied landing points and arc height; hidden with Reduce Motion |
 
 

@@ -97,6 +97,7 @@ function encodePlayerForCloud(p) {
   if (p.lock) out.lock = String(p.lock);
   if (Number.isFinite(p.levelSet)) out.levelSet = p.levelSet;
   if (Number.isFinite(p.levelSnooze)) out.levelSnooze = p.levelSnooze;
+  if (typeof p.catchUp === 'boolean') out.catchUp = p.catchUp; // true on, false off even under the session switch
   return out;
 }
 
@@ -116,6 +117,7 @@ function decodePlayerFromCloud(p, fallbackDate) {
   if (p.lock) out.lock = String(p.lock);
   if (Number.isFinite(p.levelSet)) out.levelSet = p.levelSet;
   if (Number.isFinite(p.levelSnooze)) out.levelSnooze = p.levelSnooze;
+  if (typeof p.catchUp === 'boolean') out.catchUp = p.catchUp; // true on, false off even under the session switch
   return out;
 }
 
@@ -183,8 +185,11 @@ function encodeSessionForCloud(x) {
   docObj.ended = Number.isFinite(x.ended) && x.ended >= 0 ? x.ended : null;
   if (Number.isFinite(x.hours)) docObj.hours = Math.min(24, Math.max(0, x.hours));
   if (typeof x.wide === 'boolean') docObj.wide = x.wide;
+  if (x.lateCatchUp) docObj.lateCatchUp = true; // only when on, so sessions save even before the rules allow it
   if (['auto', 'equalSkill', 'balancedSkill'].includes(x.queueMatching)) docObj.queueMatching = x.queueMatching;
   if (Array.isArray(x.scheduled)) docObj.scheduled = x.scheduled.slice(0, 100).map(stripUndefined);
+  // only when there are some, so sessions save even before the rules allow the field
+  if (Array.isArray(x.nextGames) && x.nextGames.length) docObj.nextGames = x.nextGames.slice(0, 30).map(g => stripUndefined({ format: g.format, a: g.a, b: g.b, note: g.note || null }));
   if (typeof x.scheduleUnlocked === 'boolean') docObj.scheduleUnlocked = x.scheduleUnlocked;
   if (typeof x.scheduledActive === 'string') docObj.scheduledActive = x.scheduledActive.slice(0, 100);
   docObj.tournament = x.tournament ? encodeTournamentForCloud(x.tournament) : null;
@@ -225,8 +230,10 @@ function decodeSessionFromCloud(data) {
   if (Number.isFinite(data.updatedAt)) out.updatedAt = data.updatedAt;
   if (Number.isFinite(data.hours)) out.hours = data.hours;
   if (data.wide) out.wide = true;
+  if (data.lateCatchUp) out.lateCatchUp = true;
   if (['auto', 'equalSkill', 'balancedSkill'].includes(data.queueMatching)) out.queueMatching = data.queueMatching;
   if (Array.isArray(data.scheduled)) out.scheduled = data.scheduled;
+  if (Array.isArray(data.nextGames) && data.nextGames.length) out.nextGames = data.nextGames.map(g => ({ format: g.format, a: g.a || [], b: g.b || [], ...(g.note ? { note: g.note } : {}) }));
   if (typeof data.scheduleUnlocked === 'boolean') out.scheduleUnlocked = data.scheduleUnlocked;
   if (data.scheduledActive) out.scheduledActive = data.scheduledActive;
   return out;

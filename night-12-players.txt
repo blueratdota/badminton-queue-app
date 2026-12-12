@@ -1,0 +1,65 @@
+One simulated night: 12 players, 2 doubles courts (web version). Indented lines are what the projected panel shows; "[was projected]" means the game that started was the one shown.
+
+0:00  Court 1 starts: Darlene + Bianca  v  Buddy + Deryl
+0:00  Court 2 starts: Jepoy + Shane  v  Loraine + Samantha   [was projected]
+        Next free court: Tim + Jovic  v  Jinno + Gocs
+        Second free court: (Darlene / Jepoy) + (Deryl / Samantha)  v  (Buddy / Loraine) + (Bianca / Shane)
+0:11  Court 1 finishes
+0:11  Court 1 starts: Tim + Jovic  v  Jinno + Gocs   [was projected]
+        Next free court: Darlene + Deryl  v  Buddy + Bianca
+        Second free court: (Jepoy / Tim) + (Samantha / Jinno)  v  (Loraine / Gocs) + (Shane / Jovic)
+0:13  Court 2 finishes
+0:13  Court 2 starts: Darlene + Deryl  v  Buddy + Bianca   [was projected]
+        Next free court: Jepoy + Samantha  v  Loraine + Shane
+        Second free court: (Tim / Deryl) + (Jinno / Darlene)  v  (Gocs / Buddy) + Jovic
+0:23  Court 1 finishes
+0:23  Court 1 starts: Jepoy + Samantha  v  Loraine + Shane   [was projected]
+        Next free court: Tim + Jinno  v  Gocs + Jovic
+        Second free court: Darlene + Samantha  v  (Deryl / Jepoy) + (Bianca / Loraine)
+0:23  Court 2 finishes
+0:23  Court 2 starts: Tim + Jinno  v  Gocs + Jovic   [was projected]
+        Next free court: Darlene + (Samantha / Jinno)  v  Deryl + (Bianca / Buddy)
+        Second free court: (Jepoy / Gocs) + (Shane / Bianca)  v  (Buddy / Jovic) + (Loraine / Samantha)
+0:35  Court 2 finishes
+0:35  Court 2 starts: Jinno + Deryl  v  Darlene + Buddy
+        Next free court: Gocs + Bianca  v  Jovic + Samantha
+0:37  Court 1 finishes
+0:37  Court 1 starts: Gocs + Bianca  v  Jovic + Samantha   [was projected]
+        Next free court: (Tim / Jovic) + (Loraine / Samantha)  v  (Jepoy / Shane) + (Jinno / Bianca)
+0:46  Court 2 finishes
+0:46  Court 2 starts: Tim + Loraine  v  Jepoy + Jinno   [was projected]
+        Next free court: Darlene + Shane  v  Buddy + Deryl
+        Second free court: Gocs + (Samantha / Tim)  v  (Jovic / Loraine) + (Bianca / Jepoy)
+0:50  Court 1 finishes
+0:50  Court 1 starts: Darlene + Shane  v  Buddy + Deryl   [was projected]
+        Next free court: Gocs + Samantha  v  Jovic + Bianca
+        Second free court: (Tim / Darlene) + (Loraine / Deryl)  v  (Jepoy / Buddy) + (Jinno / Shane)
+0:56  Court 2 finishes
+0:56  Court 2 starts: Gocs + Samantha  v  Jovic + Bianca   [was projected]
+        Next free court: Tim + Loraine  v  Jepoy + Jinno
+        Second free court: (Darlene / Gocs) + (Deryl / Jovic)  v  (Buddy / Samantha) + Shane
+1:02  Court 1 finishes
+1:02  Court 1 starts: Tim + Loraine  v  Jepoy + Jinno   [was projected]
+        Next free court: Darlene + Deryl  v  Buddy + Shane
+        Second free court: Gocs + (Bianca / Tim)  v  Jepoy + (Samantha / Loraine)
+1:10  Court 2 finishes
+1:10  Court 2 starts: Darlene + Deryl  v  Buddy + Shane   [was projected]
+        Next free court: Gocs + (Bianca / Shane)  v  (Jepoy / Jovic) + Samantha
+        Second free court: (Tim / Darlene) + Loraine  v  (Jovic / Bianca) + (Jinno / Deryl)
+1:13  Court 1 finishes
+1:13  Court 1 starts: Tim + Loraine  v  Jovic + Jinno   [was projected]
+        Next free court: Gocs + Bianca  v  Jepoy + Samantha
+        Second free court: (Darlene / Tim) + (Shane / Jovic)  v  (Buddy / Jinno) + (Deryl / Loraine)
+1:21  Court 2 finishes
+1:21  Court 2 starts: Gocs + Bianca  v  Jepoy + Samantha   [was projected]
+        Next free court: Darlene + Shane  v  Buddy + Deryl
+        Second free court: (Tim / Samantha) + Gocs  v  (Loraine / Jepoy) + (Jovic / Bianca)
+1:26  Court 1 finishes
+1:26  Court 1 starts: Darlene + Shane  v  Buddy + Deryl   [was projected]
+        Next free court: Tim + (Gocs / Jinno)  v  Loraine + Jovic
+        Second free court: Jepoy + Bianca  v  (Jinno / Gocs) + (Samantha / Shane)
+1:33  Court 2 finishes
+1:33  Court 2 starts: Jepoy + Bianca  v  Jinno + Samantha   [was projected]
+        Next free court: Tim + Gocs  v  Loraine + Jovic
+        Second free court: (Darlene / Jepoy) + (Deryl / Samantha)  v  (Buddy / Jinno) + (Shane / Bianca)
+1:36  Court 1 finishes

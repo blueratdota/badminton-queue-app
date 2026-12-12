@@ -24,7 +24,7 @@ for (let s = 1; s <= runs; s++) {
   page.set('S', S);
   const by = Object.fromEntries(S.players.map(p => [p.name, p])), truth = Object.fromEntries(S.players.map(p => [p.id, p.skill]));
   for (const [x, y] of pairs) page.setPartner(by[x].id, by[y].id);
-  const ends = {}, lastEnd = {}, arrived = {}, teamed = {}, fours = new Set();
+  const ends = {}, lastEnd = {}, arrived = {}, teamed = {}, fours = new Set(), promised = {}; // promised: player -> the projected game they were shown in by name
   const arrivals = Object.entries(late).map(([n, m]) => [t0 + m * 60000, n]).sort((a, b) => a[0] - b[0]);
   while (true) {
     for (const [at, n] of arrivals) if (by[n].away && T >= at) { page.arrive(by[n].id); arrived[n] = T; }
@@ -44,7 +44,15 @@ for (let s = 1; s <= runs; s++) {
       const gap = Math.abs(page.sum(p.a) - page.sum(p.b)) / 2;
       if (gap > 0.75) hit('teams more than 0.75 apart', `${at} gap ${gap.toFixed(2)} · ${what}`);
       if (range(four) > 2) hit('wider than 2 levels', `${at} ${four.map(x => x.name + ' ' + x.skill.toFixed(1)).join(', ')}${p.note ? ' (' + p.note + ')' : ''}`);
+      const key = ids.slice().sort().join();
+      for (const id of ids) { if (promised[id] && promised[id] !== key) hit('projected names bumped', `${at} ${S.players.find(x => x.id === id).name} was shown in another game · ${what}`); delete promised[id]; }
       page.fill(c.id); ends[c.id] = T + (lenMin + rng() * (lenMax - lenMin)) * 60000;
+    }
+    // What players see while they wait: projected games (the newer list, or the older per-court rows for busy courts).
+    // Names shown without an alternative count as promised; a later start in a different game counts as bumped.
+    for (const g of page.upNext().filter(g => g.projected || (g.court && S.courts.find(c => c.id === g.court)?.match))) {
+      const gk = [...g.a, ...g.b].map(x => x.id).sort().join(), alts = g.alts || {};
+      for (const x of [...g.a, ...g.b]) if (!alts[x.id]) promised[x.id] = gk; else delete promised[x.id];
     }
     const next = Object.entries(ends).sort((a, b) => a[1] - b[1])[0], nextLate = arrivals.find(([, n]) => by[n].away)?.[0];
     if (!next && nextLate == null) break;
