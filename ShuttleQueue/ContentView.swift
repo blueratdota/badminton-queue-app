@@ -1087,7 +1087,10 @@ struct SettingsSheet: View {
                         // ponytail: Equal Skill and Balanced Skill pickers hidden for now; the code paths stay.
                         Button("How Matching Works", systemImage: "questionmark.circle") { showHow = true }
                         Toggle("3 levels to avoid repeats", isOn: Binding(get: { s.wide == true }, set: { s.wide = $0 ? true : nil }))
-                    } header: { Text("Matching") } footer: { Text(s.matchingHelp) }
+                        Toggle("Late arrivals catch up", isOn: Binding(get: { s.lateCatchUp == true }, set: { s.lateCatchUp = $0 ? true : nil }))
+                    } header: { Text("Matching") } footer: {
+                        Text(s.matchingHelp + " Late arrivals catch up: everyone who arrived 30+ minutes after the first game goes ahead of the line until they reach the night's average; switch it off for one player from their menu.")
+                    }
                 }
                 Section("Lineups") {
                     Button("Locked Teammates", systemImage: "lock") { showLocks = true }
@@ -1558,11 +1561,7 @@ struct ContentView: View {
             s.update(p.id) { $0.paused.toggle() } // the wait clock keeps running while sitting out
         }
         Button("Move to Front", systemImage: "arrow.up.to.line") { s.moveToFront(p.id) }
-        if p.catchUp == true || s.played(p.id) < s.catchUpTarget {
-            Button(p.catchUp == true ? "Stop Catching Up" : "Catch Up", systemImage: "arrow.up.forward") {
-                s.update(p.id) { $0.catchUp = $0.catchUp == true ? nil : true }
-            }
-        }
+        Button(s.wantsCatchUp(p) ? "Stop Catching Up" : "Catch Up", systemImage: "arrow.up.forward") { s.toggleCatchUp(p.id) }
         Button("Not Here", systemImage: "person.slash") { s.update(p.id) { $0.away = true } }
         Divider()
         Button("Remove from Session", systemImage: "trash", role: .destructive) { removing = p }
@@ -2956,7 +2955,8 @@ struct HowItWorksSheet: View {
     static let queue = [
         "**Fewest games first.** Whoever has played the fewest counted games is due next; ties go to whoever has rested longest.",
         "**Rest.** Players just off court sit out the next game when enough rested players are waiting.",
-        "**Catch Up** (player menu, off by default): a player behind on games goes to the front of the line, and straight back on after a game only when all four are at one level, until their games played reach the night's average. Then it switches off.",
+        "**Catch Up** (player menu, off by default): a player behind on games goes to the front of the line until their games played reach the night's average, then it switches off. **Late arrivals catch up** (Session Settings → Matching) turns it on for everyone who arrived 30+ minutes after the first game; it can still be switched off for one player.",
+        "**No straight back for Catch Up** while enough rested players are waiting. Only when the rested players can't fill the open courts does a catching-up player go straight back on.",
         "**Late arrivals.** 30+ minutes after the first game, the first 4 late arrivals go to the front of the line, at most 2 in one game.",
         "**Cancelled games** don't count for anyone, and the four go back to where they were in line.",
     ]

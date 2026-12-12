@@ -19,14 +19,14 @@ try {
   page.set('S', session); page.set('home', false); page.render();
   const court = session.courts[0], shown = page.drawn[court.id];
   assert(shown && page.courtCard(court).includes('>Ready</span>'));
-  assert(!page.sidePanel().includes('After this game'));
+  assert(!page.sidePanel().includes('After these games'));
   page.fill(court.id, shown);
   assert.deepEqual(court.match.a, shown.a.map(p => p.id));
   assert.deepEqual(court.match.b, shown.b.map(p => p.id));
   assert(page.courtCard(court).includes('>Playing</span>'));
   assert(page.courtCard(court).includes('court doubles playing'));
   assert(page.courtCard(court).includes('data-court="' + court.id + '"'));
-  assert(page.sidePanel().includes('After this game'));
+  assert(page.sidePanel().includes('After these games'));
   assert(page.queueSection().includes('Actions for'));
   session.hours = 3;
   const plannedEnd = page.endsAt();

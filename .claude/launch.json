@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-c", "import http.server as h,os\nos.chdir('web')\nclass R(h.SimpleHTTPRequestHandler):\n  def send_head(self):\n    if not os.path.exists(self.translate_path(self.path)): self.path='/index.html'\n    return super().send_head()\nh.ThreadingHTTPServer(('127.0.0.1',5173),R).serve_forever()"],
+      "port": 5173
+    }
+  ]
+}

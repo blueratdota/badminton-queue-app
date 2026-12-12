@@ -128,7 +128,7 @@ struct Player: Identifiable, Codable, Equatable {
     var lock: UUID? // locked teammate (set on both): always play doubles as a team; see SessionState's locked teammates
     var levelSet: Date? // when the organiser last changed the level; only later games count towards a level check
     var levelSnooze: Date? // "Not yet" on a level check: hidden until `snoozeGames` more games after this
-    var catchUp: Bool? // Catch Up: called ahead of the line until games played reach the average; clears itself then
+    var catchUp: Bool? // Catch Up: true = on, false = off even when the session switch would turn it on, nil = follow the session
 
     var levelName: String { level.title }
 
@@ -562,6 +562,7 @@ struct SessionState: Codable, Equatable, Identifiable {
     var scheduled: [ScheduledMatch]?
     var queueMatching: QueueMatching? // nil keeps the original Auto matching
     var wide: Bool? // "3 levels to avoid repeats": see wideSpread
+    var lateCatchUp: Bool? // "Late arrivals catch up": everyone given arrival credit catches up unless switched off for them
     var scheduleUnlocked: Bool?
     var scheduledActive: UUID?
 
@@ -1466,7 +1467,7 @@ struct SessionState: Codable, Equatable, Identifiable {
         let n = gamesCounted
         let off = Set(games.last.map { $0.teamA + $0.teamB } ?? [])
         let target = catchUpTarget
-        let key = { (p: Player) in (p.first == true ? 0 : 1, off.contains(p.id) ? 1 : 0, p.catchUp == true && self.played(p.id) < target ? 0 : 1, n[p.id] ?? 0, p.readyAt) }
+        let key = { (p: Player) in (p.first == true ? 0 : 1, off.contains(p.id) ? 1 : 0, self.wantsCatchUp(p) && self.played(p.id) < target ? 0 : 1, n[p.id] ?? 0, p.readyAt) }
         return players.filter { !busy.contains($0.id) && $0.away != true }.sorted { key($0) < key($1) }
     }
 
@@ -1513,21 +1514,29 @@ struct SessionState: Codable, Equatable, Identifiable {
         let here = players.filter { $0.away != true }
         return here.isEmpty ? 0 : here.map { played($0.id) }.reduce(0, +) / here.count
     }
-    func catchingUp(_ p: Player) -> Bool { p.catchUp == true && played(p.id) < catchUpTarget }
+    /// Catch Up is on for this player: their own switch, else the session's "Late arrivals catch up" for anyone given arrival credit.
+    func wantsCatchUp(_ p: Player) -> Bool { p.catchUp ?? (lateCatchUp == true && (p.credit ?? 0) > 0) }
+    func catchingUp(_ p: Player) -> Bool { wantsCatchUp(p) && played(p.id) < catchUpTarget }
+    /// The player menu's switch: on sets true; off sets false only when the session switch would otherwise keep it on.
+    mutating func toggleCatchUp(_ id: UUID) {
+        guard let p = player(id) else { return }
+        let on = wantsCatchUp(p), late = lateCatchUp == true && (p.credit ?? 0) > 0
+        update(id) { $0.catchUp = on ? (late ? false : nil) : true }
+    }
 
-    /// Catch Up's one exception to "no straight back": a player catching up who just came off court plays again at once
-    /// when rested players all at exactly their level fill the game. Moved to Front and locked teammates keep the normal rules.
-    // ponytail: takes the first same-level rested players in line and the fairest split; revisit if it should weigh repeats.
+    /// Catch Up's one exception to "no straight back": only when the rested players waiting can't fill the open courts of
+    /// this format (2 open doubles courts need 8), a player catching up who just came off leads the next game.
+    /// Moved to Front and locked teammates keep the normal rules.
     func catchUpReturn(_ format: Format, from line: [Player]) -> Pairing? {
         guard !line.contains(where: { $0.first == true }) else { return nil }
         let off = Set(games.last.map { $0.teamA + $0.teamB } ?? []), target = catchUpTarget
-        for k in line where off.contains(k.id) && k.catchUp == true && k.lock == nil && played(k.id) < target {
-            let mates = Array(line.filter { !off.contains($0.id) && $0.level == k.level && $0.lock == nil }.prefix(format.needed - 1))
-            guard mates.count == format.needed - 1 else { continue }
-            let note = "\(k.name) catching up: all at one level"
-            if format == .singles { return Pairing(format: .singles, a: [k], b: mates, note: note) }
-            let t = Self.fairSplits([k] + mates)[0]
-            return Pairing(format: .doubles, a: t.a, b: t.b, note: note)
+        let open = courts.filter { $0.format == format && $0.match == nil }.count
+        guard eligible(format).filter({ !off.contains($0.id) }).count < format.needed * max(1, open) else { return nil }
+        let rested = line.filter { !off.contains($0.id) }
+        for k in line where off.contains(k.id) && wantsCatchUp(k) && k.lock == nil && played(k.id) < target {
+            guard var p = pickAvailable(format, from: [k] + rested), (p.a + p.b).contains(where: { $0.id == k.id }) else { continue }
+            p.note = [p.note, "\(k.name) catching up: few players waiting"].compactMap { $0 }.joined(separator: " · ")
+            return p
         }
         return nil
     }
@@ -1629,6 +1638,7 @@ struct SessionState: Codable, Equatable, Identifiable {
         if winner != nil { // Catch Up switches itself off once a player reaches the average
             let target = catchUpTarget
             for j in players.indices where players[j].catchUp == true && played(players[j].id) >= target { players[j].catchUp = nil }
+            // ponytail: a session-driven late arrival isn't cleared; they stop because they've reached the average
         }
         refreshSchedule()
         if winner != nil { courts[i].manual = nil } // a finished game ends manual mode; a cancelled one keeps the lineup, like Undo Start
@@ -1942,7 +1952,7 @@ struct SessionState: Codable, Equatable, Identifiable {
                        away: true, lock: p.lock.flatMap { ids[$0] })
             } : [],
             courts: courts.map { Court(name: $0.name, format: $0.format) },
-            queueMatching: queueMatching, wide: wide
+            queueMatching: queueMatching, wide: wide, lateCatchUp: lateCatchUp
         )
     }
 
@@ -2141,11 +2151,23 @@ struct SessionState: Codable, Equatable, Identifiable {
         assert(cu.catchingUp(cu.player(cid["K"]!)!) && cu.queue.prefix(2).map(\.name) == ["R", "D"], "catching up never sends someone straight back on before the rested")
         cu.players += [Player(name: "E", level: .lowAdv), Player(name: "F", level: .lowAdv)]
         cu.results.insert(contentsOf: [cuGame(["A", "B"], ["C", "D"]), cuGame(["A", "B"], ["C", "D"])], at: 2) // keeps K below the average
-        let mixedLevels = cu.pick(.doubles, from: cu.eligible(.doubles))
-        assert(mixedLevels.map { !($0.a + $0.b).contains { $0.name == "K" } } ?? true, "no straight back unless all four are at one level")
-        cu.players[6].level = .highInterm
-        let oneLevel = cu.pick(.doubles, from: cu.eligible(.doubles))!
-        assert(Set((oneLevel.a + oneLevel.b).map(\.name)) == ["K", "R", "D", "E"], "straight back for a player catching up when rested players at their level fill the game")
+        let enough = cu.pick(.doubles, from: cu.eligible(.doubles))!
+        assert(!(enough.a + enough.b).contains { $0.name == "K" }, "no straight back while the rested players can fill the open courts")
+        cu.update(cu.players[7].id) { $0.paused = true } // 3 rested for 1 open doubles court
+        let fewRested = cu.pick(.doubles, from: cu.eligible(.doubles))!
+        assert((fewRested.a + fewRested.b).contains { $0.name == "K" } && fewRested.note?.contains("catching up") == true, "straight back for a player catching up when the rested can't fill the open courts")
+        cu.update(cu.players[7].id) { $0.paused = false }
+        // Late arrivals catch up: the session switch turns it on for anyone given arrival credit, unless switched off for them.
+        cu.update(cid["K"]!) { $0.catchUp = nil }
+        assert(!cu.catchingUp(cu.player(cid["K"]!)!), "Catch Up is off by default")
+        cu.lateCatchUp = true
+        assert(cu.catchingUp(cu.player(cid["K"]!)!) && !cu.wantsCatchUp(cu.player(cid["R"]!)!), "the session switch covers late arrivals only")
+        cu.toggleCatchUp(cid["K"]!)
+        assert(cu.player(cid["K"]!)!.catchUp == false && !cu.catchingUp(cu.player(cid["K"]!)!), "switching one late arrival off overrides the session switch")
+        cu.toggleCatchUp(cid["K"]!)
+        assert(cu.next(keepPlayers: true).lateCatchUp == true, "a new session copies the switch")
+        cu.lateCatchUp = nil
+        assert(cu.player(cid["K"]!)!.catchUp == true && cu.catchingUp(cu.player(cid["K"]!)!), "switching back on")
         cu.players.removeLast(2); cu.results.removeSubrange(2..<4)
         cu.courts = [Court(name: "C", format: .doubles)]
         cu.courts[0].match = Match(teamA: [cid["K"]!, cid["R"]!], teamB: [cid["D"]!, cid["A"]!])
@@ -3848,6 +3870,7 @@ enum FirestoreCodec {
         if let ended = raw["ended"] { doc["ended"] = ended }
         if let hours = session.hours { doc["hours"] = min(24, max(0, hours)) }
         if let wide = session.wide { doc["wide"] = wide }
+        if session.lateCatchUp == true { doc["lateCatchUp"] = true } // only when on, so sessions save even before the rules allow it
         if let qm = session.queueMatching?.rawValue { doc["queueMatching"] = qm }
         if let sched = raw["scheduled"] as? [[String: Any]] { doc["scheduled"] = sched.map(teams) }
         if let su = session.scheduleUnlocked { doc["scheduleUnlocked"] = su }

@@ -38,11 +38,13 @@ rules_version = '2';
 //   - ended: number | null (optional, >= 0) - Session end timestamp (null while live)
 //   - hours: number | null (optional, 0..24) - Planned session length in hours
 //   - wide: bool | null (optional) - Whether wide skill matching is enabled
+//   - lateCatchUp: bool | null (optional) - "Late arrivals catch up" session switch
 //   - queueMatching: string | null (optional, enum: 'auto' | 'equalSkill' | 'balancedSkill')
 //   - players: list (required, max 200 items) - Session players array
 //   - courts: list (required, max 30 items) - Courts state array
 //   - results: list (required, max 500 items) - Completed game results array
 //   - scheduled: list | null (optional, max 100 items) - Pre-scheduled matches
+//   - nextGames: list | null (optional, max 30 items) - Projected games already settled (kept until they start)
 //   - scheduleUnlocked: bool | null (optional) - Whether scheduled queue is unlocked
 //   - scheduledActive: string | null (optional, 0..100 chars) - Active schedule identifier
 //   - tournament: map | null (optional, max 50 top-level keys) - Optional tournament state
@@ -186,11 +188,13 @@ service cloud.firestore {
                'ended',
                'hours',
                'wide',
+               'lateCatchUp',
                'queueMatching',
                'players',
                'courts',
                'results',
                'scheduled',
+               'nextGames',
                'scheduleUnlocked',
                'scheduledActive',
                'tournament',
@@ -219,6 +223,7 @@ service cloud.firestore {
               (data.ended is number && data.ended >= 0)) &&
              isValidNullableOptionalNumber(data, 'hours', 0, 24) &&
              isValidNullableOptionalBool(data, 'wide') &&
+             isValidNullableOptionalBool(data, 'lateCatchUp') &&
              (!('queueMatching' in data) ||
               data.queueMatching == null ||
               (data.queueMatching is string &&
@@ -226,6 +231,9 @@ service cloud.firestore {
              (!('scheduled' in data) ||
               data.scheduled == null ||
               isValidList(data.scheduled, 100)) &&
+             (!('nextGames' in data) ||
+              data.nextGames == null ||
+              isValidList(data.nextGames, 30)) &&
              isValidNullableOptionalBool(data, 'scheduleUnlocked') &&
              isValidNullableOptionalString(data, 'scheduledActive', 100) &&
              (!('tournament' in data) ||
