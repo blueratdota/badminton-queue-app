@@ -182,23 +182,16 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 
 ## 11. Standings
 
-- **Ranked by Score** (one decimal), **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
-- **Score (web version; the iPad app still uses the plain win-rate score below until it is updated):**
-  - **Win rate is the biggest factor (75%); levels are the rest (25%, `LEVEL_SHARE`).** Everyone starts at 50. Each game moves the score by the result minus a par: 50 + 100 × (wins − par) ÷ (games + 4). A game's par is 75% an even game (half a win) and 25% the player's predicted win chance.
-  - The predicted chance comes from **the player's own level against the opponents' average level**, not their pair's average (`SPREAD`: about 2½ levels apart is a ~90% favourite), the same curve the level checks use. Among similar records, beating stronger players counts more, and losing to weaker players costs more.
-  - Example: a Low beginner partnering a Low interm against two Low interms. The Low beginner is the underdog (about a 14% chance): a win earns +59, a loss −41. Their Low interm partner had an even game: a win earns +50, a loss −50.
-  - Why not levels alone: the matching pairs stronger players with weaker ones to make even games, so on their own level a weaker player is the underdog nearly every game. Scored on levels alone, beginners on even teams climbed past players with better records (on Dec 5, 2–7 ranked above 4–4). At 25%, the order mostly follows records.
-  - The 4 extra games at 50 pull a short night towards 50, so one or two lucky games can't top the table. Scores are not capped at 0–100.
-  - Because scores depend on who you faced, equal records rarely tie.
-  - iPad (until updated): the win rate with 2 extra wins and 2 extra losses, (wins + 2) ÷ (games + 4) × 100.
-  - **Game length doesn't count**: games to 11 points and to 21 last very different times, so a quick win isn't worth more.
-  - **Draws:** exactly equal scores share a place, and the next score takes the next place (1, 1, 1, 2, 3, 3). On the podium, everyone sharing a place stands on that step together.
-  - Cancelled games don't count.
-- **Podium:** the top 3 places (with at least one win; a shared place puts everyone on the same step), shown 2nd · 1st · 3rd on an arena stage (floodlights, net and posts, court lines, a shuttle's flight, crossed rackets), with a gold shuttlecock above the winner and medal-coloured initials.
+- **Ranked by win percentage on web and Score on iPad**, **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
+- **Web rankings** compare exact win percentages, then total wins, then average opponent difficulty, highest first. A 5–5 player outranks a 4–4 player. Players tied on all three share the same place, and the next place advances by one (1, 1, 2).
+- **Diff %** averages the predicted chance of losing each completed game. The prediction compares the player’s own level with the opposing side’s average level. Equal levels give 50%. Stronger opponents increase difficulty. The display rounds difficulty to one decimal.
+- **iPad Score** remains (wins + 2) ÷ (games + 4) × 100.
+- Cancelled games and game duration do not affect standings.
+- **Podium:** the top 3 places (with at least one win; a shared place puts everyone on the same step), shown 2nd · 1st · 3rd. On web, gold, silver and bronze trophy cups sit on steps in front of a teal badminton court. The standings screenshot uses the same trophies.
 - **The list** shows each player's rank, in gold, silver and bronze for the top 3; anyone yet to play has no rank.
-- **Columns:** Won, Lost, Played, Win % (rounded) and Score.
+- **Columns:** Won, Lost, Played, Win % (rounded) and Diff % (Score on iPad).
 - **Match History** lists every game with court, time, length and winner. Tap a game to edit it (see Finish Game above).
-- **Standings open full screen.** The scoring explanation is omitted from the screen. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
+- **Standings open full screen.** The web app explains the ranking order. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
 - **Generate Screenshot (web):** the camera icon at the top left of Standings makes one full-length image with the session title, podium and every standings row, including Not ranked, in a light look whatever the screen. Preview it, then **Share** (where the browser supports it) or **Save Image**.
 - **Generate Screenshot (iPad)** (camera) creates one full-length image with the session title, podium and every standings row, including Not ranked. Preview it, then use **Save to Photos** to add the full image to the photo library, or **Share** to send it. The app asks only for permission to add photos and confirms when saving succeeds; if permission is denied, it explains how to allow it in Settings. The export uses a readable light appearance and standard text size, independent of the iPad’s display settings.
 
@@ -242,7 +235,7 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 | Locked teammates | opponents' level total 1 below through 3 above the pair's; release after 30 minutes only; three-win cooldown retained |
 | Win chance from levels | about 2½ levels apart for a ~90% favourite (`levelSpread` 2.5); used for simulated winners and level checks |
 | Level checks | last 40 games since the level was set (`levelWindow`); at least 30 games in 2+ sessions (`levelMinGames`, `levelMinSessions`); 8 more / fewer wins than expected (`promoteMargin`, `demoteMargin`); 3 wins against higher levels to move up (`promoteHigherWins`); Not yet: 10 more games (`snoozeGames`) |
-| Standings score (web) | start 50; 4 extra games (`n + 4`); win chance from the levels' average gap (`SPREAD` 2) |
+| Standings difficulty (web) | Predicted loss probability from the level gap (`SPREAD` 2) |
 | Projected games (web) | one per busy court; one play-forward per busy court (each first to finish once, the rest in start order) |
 | Shuttle animation (visual only) | each court: 0.9–1.55 seconds per shot; varied landing points and arc height; hidden with Reduce Motion |
 

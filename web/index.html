@@ -20,7 +20,7 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#0a121c; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
+    --bg:#07534d; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
     --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
     --fill:rgba(118,118,128,.24); --seg-on:#636366; --glass:rgba(44,44,46,.85); --edge:rgba(255,255,255,.08);
     --accent-ink:#00c7f7; --tint:rgba(0,199,247,.18);
@@ -29,7 +29,7 @@
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0a121c; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
+  --bg:#07534d; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
   --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
   --fill:rgba(118,118,128,.24); --seg-on:#636366; --glass:rgba(44,44,46,.85); --edge:rgba(255,255,255,.08);
   --accent-ink:#00c7f7; --tint:rgba(0,199,247,.18);
@@ -317,35 +317,26 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .sess .rowbtn small{font-size:12px;color:var(--label2)}
 
 /* podium */
-/* The podium's stage: an arena at night (floodlights, net and posts, court lines in perspective, a shuttle's flight). */
-.stage{position:relative;border-radius:20px;padding:30px 14px 0;overflow:hidden;background:var(--court-deep)}
+.stage{position:relative;border-radius:20px;padding:24px 14px 18px;overflow:hidden;background:#087b68}
 .stage .arena{position:absolute;inset:0;width:100%;height:100%}
-.stage .emblem{position:absolute;top:4%;left:50%;width:min(34%,210px);transform:translateX(-50%);opacity:.13}
-.podium{position:relative;z-index:1;display:grid;gap:10px;align-items:end}
-.pod{display:grid;justify-items:center;gap:6px;min-width:0;text-align:center;color:var(--on-court)}
-.pod b{max-width:100%;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p1{--m1:#ffd659;--m2:#cc8f0d}.p2{--m1:#e6ebf2;--m2:#949eab}.p3{--m1:#eda366;--m2:#9e5929}
-.crown{width:28px;height:35px;visibility:hidden;filter:drop-shadow(0 0 6px rgba(255,214,89,.8))}
-.p1 .crown{visibility:visible}
-.badge{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:800 21px var(--round);color:var(--on-court);
-  border:3px solid color-mix(in srgb,var(--on-court) 90%,transparent);background:linear-gradient(135deg,var(--m1),var(--m2));box-shadow:0 0 12px var(--m1);text-shadow:0 1px 1px rgba(0,0,0,.25)}
-.p1 .badge{width:70px;height:70px;font-size:26px;box-shadow:0 0 22px var(--m1)}
-/* a shared place: one smaller badge per tied player, overlapping; the names may wrap */
-.badges{display:flex;justify-content:center}
-.shared .badge{width:44px;height:44px;font-size:16px}.shared.p1 .badge{width:52px;height:52px;font-size:19px}
-.shared .badge+.badge{margin-left:-12px}
-.pod.shared b{white-space:normal;font-size:15px;line-height:1.2}
-.rec{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;font-size:12px;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums}
-.rec span:last-child{padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--on-court) 20%,transparent)}
-.block{position:relative;width:100%;padding-top:14px;border-radius:12px 12px 0 0;background:linear-gradient(var(--m1),var(--m2));
-  font:900 40px/1 var(--round);color:var(--on-court);text-shadow:0 2px 2px rgba(0,0,0,.25);transform-origin:bottom}
-.block::before{content:"";position:absolute;top:6px;left:14px;right:14px;height:5px;border-radius:99px;background:color-mix(in srgb,var(--on-court) 45%,transparent)}
-.p1 .block{height:130px;font-size:52px}.p2 .block{height:96px}.p3 .block{height:74px}
-.rise .block{animation:rise .6s cubic-bezier(.3,1.4,.5,1) both}.rise .pod{animation:fade .5s both}
-.rise .p1 .block,.rise .p1{animation-delay:.3s}.rise .p2 .block,.rise .p2{animation-delay:.15s}
-@keyframes rise{from{transform:scaleY(.02)}}
+.podium{position:relative;display:grid;gap:4px;align-items:end}
+.pod{display:grid;justify-items:center;min-width:0;text-align:center;color:#fff9e7;font-family:"Arial Narrow","Roboto Condensed",system-ui,sans-serif}
+.p1{--m1:#fff0a1;--m2:#ba780b}.p2{--m1:#f6ffff;--m2:#82999c}.p3{--m1:#ffd0a5;--m2:#ad5532}
+.pod img{width:min(88%,104px);height:auto;display:block}
+.p1 img{width:min(94%,137px)}
+.p3 img{width:min(80%,92px)}
+.block{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;width:100%;min-height:86px;padding:9px 4px 8px;
+  border-radius:7px 7px 3px 3px;border-top:5px solid var(--m1);background:linear-gradient(145deg,#125653,#063633);
+  box-shadow:0 5px 12px #002d2a55;transform-origin:bottom}
+.p1 .block{min-height:121px}.p2 .block{min-height:100px}
+.block b{max-width:100%;font-size:clamp(15px,3.4vw,24px);line-height:1.12;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod.shared b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,2.5vw,19px)}
+.pod-rank{font-size:16px;line-height:1.1;color:var(--m1)}
+.rec{font-size:clamp(10px,2.6vw,14px);line-height:1.25;font-variant-numeric:tabular-nums}
+.rise .pod{animation:fade .5s both}
+.rise .p1{animation-delay:.16s}.rise .p2{animation-delay:.08s}
 @keyframes fade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.rise .block,.rise .pod{animation:none}}
+@media (prefers-reduced-motion:reduce){.rise .pod{animation:none}}
 
 /* Courtside dashboard: tuned for desktop, iPad mini (portrait & landscape), and mobile phones. */
 .bar{background:var(--card);border-bottom:1px solid var(--sep);padding:12px 16px;gap:8px 12px}
@@ -450,10 +441,6 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .stats{grid-template-columns:repeat(5,minmax(26px,auto));gap:0 6px}
   .stat small{font-size:10px}
   .stat strong{font-size:15px}
-  .badge{width:46px;height:46px;font-size:17px}
-  .p1 .badge{width:56px;height:56px;font-size:21px}
-  .pod b{font-size:14px}
-  .p1 .block{height:104px;font-size:40px}.p2 .block{height:78px;font-size:32px}.p3 .block{height:60px;font-size:32px}
 }
 @media(max-width:360px){.tools{flex-wrap:wrap}.tools .btn.big{flex-basis:100%}}
 
@@ -602,7 +589,7 @@ const REPEAT_LIMIT = 1; // ponytail: any partnership repeated from the last 3 ga
 const WAIT_PRIORITY = 20 * 60000;
 const WAIT_CAP = 30 * 60000;
 const OVERDUE_SPREAD = 2.0;
-const SPREAD = 2; // the rating gap where the stronger side is ~90% to win: simulations, level checks and the standings score
+const SPREAD = 2; // the rating gap where the stronger side is ~90% to win: simulations, level checks and standings difficulty
 // Streak markers and locked-team cooldown start at three results.
 const STREAK = 3;
 const LATE_FIRST = 4, LATE_PER_GAME = 2; // late arrivals go first while fewer than 4 are waiting; at most 2 in a game
@@ -1607,42 +1594,39 @@ function fill(cid, shown) {
   refreshSchedule(); settleNext();
 }
 
-// ponytail: one fixed blend; raise it if level should matter more, 0 ranks by win rate alone
-const LEVEL_SHARE = 0.25; // share of the standings score that comes from levels; the rest is win rate
-/** Standings score: 50, plus 100 × (wins − par) ÷ (games + 4), where each game's par is 75% an even game (½ a win: the
-    win rate) and 25% the win chance from the player's own level against the opponents' average level (the same curve as
-    level checks), not their pair's average. So win rate decides most of the table; among similar records, beating
-    stronger sides counts more. A Low beginner partnering a Low interm against two Low interms is an underdog, their
-    partner an even match. The 4 extra games pull a short night towards 50, so one or two lucky games can't top the table.
-    Game length doesn't count; a cancelled game doesn't count; a removed player's side counts as even. */
-function score(id) {
+// Mean predicted loss probability against the opposing side, using the player's own level.
+function difficulty(id) {
   const avg = ids => { const v = ids.map(x => P(x)?.skill).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  let n = 0, edge = 0;
+  let n = 0, total = 0;
   for (const r of counted()) {
     const mine = r.a.includes(id) ? r.a : r.b.includes(id) ? r.b : null; if (!mine) continue;
     const us = P(id)?.skill ?? null, them = avg(mine === r.a ? r.b : r.a);
     const chance = us == null || them == null ? 0.5 : 1 / (1 + 10 ** ((them - us) / SPREAD));
-    edge += ((r.winner === 0 ? r.a : r.b) === mine ? 1 : 0) - ((1 - LEVEL_SHARE) * 0.5 + LEVEL_SHARE * chance);
+    total += 1 - chance;
     n++;
   }
-  return 50 + 100 * edge / (n + 4);
+  // Ignore floating-point noise from summing the same matchups in different orders.
+  return n ? Number((100 * total / n).toFixed(10)) : 0;
 }
-/** The standings: ranked by score from enough games (75% of the median); fewer games: listed, not ranked;
-    yet to play: last. Equal scores share a place (1, 1, 1, 2, 3, 3); everyone tied for a top-three place shares its
-    podium step, and the podium stops at the first empty place. */
+function compareStandings(a, b) {
+  // Compare exact win fractions before total wins and then difficulty.
+  return b.w * a.n - a.w * b.n || b.w - a.w || b.difficulty - a.difficulty;
+}
 function standings() {
-  const all = S.players.map(p => ({ p, w: wins(p.id), n: played(p.id), sc: score(p.id) })).sort((a, b) => b.sc - a.sc || b.w - a.w || a.p.name.localeCompare(b.p.name));
+  const all = S.players.map(p => ({ p, w: wins(p.id), n: played(p.id), difficulty: difficulty(p.id) }))
+    .sort((a, b) => compareStandings(a, b) || a.p.name.localeCompare(b.p.name));
   const minimum = rankingMinimum(), rows = all.filter(r => r.n >= minimum), others = [...all.filter(r => r.n > 0 && r.n < minimum), ...all.filter(r => !r.n)];
-  const place = places(rows.map(r => r.sc)), groups = [1, 2, 3].map(k => rows.filter((r, i) => place[i] === k && r.w > 0));
+  const place = places(rows), groups = [1, 2, 3].map(k => rows.filter((r, i) => place[i] === k && r.w > 0));
   const empty = groups.findIndex(g => !g.length);
   return { all, minimum, rows, others, place, top: groups.slice(0, empty < 0 ? 3 : empty) };
 }
-/** Places for scores sorted high to low: equal scores (equal records) share a place, and the next score takes the
-    next place: 1, 1, 1, 2, 3, 3. */
-function places(scores) {
-  const out = [];
-  scores.forEach((s, i) => out.push(i > 0 && s === scores[i - 1] ? out[i - 1] : (out.at(-1) || 0) + 1));
-  return out;
+// Names order tied players for display only. Shared places advance by one.
+function places(rows) {
+  let rank = 0;
+  return rows.map((row, i) => {
+    if (!i || compareStandings(rows[i - 1], row) !== 0) rank++;
+    return rank;
+  });
 }
 /** How much one game moves a rating: more over a new player's first games, less for regulars (anyone without a count). */
 /** Ends the game on a court (0 = team A won, 1 = team B; levels never change). Without a winner the game is
@@ -2472,7 +2456,7 @@ const HOW = {
   ratings: ['Seven levels: **Low beginner, High beginner, Low interm, High interm, Low adv, High adv, Pro**.',
     "You set each player's level. Wins and losses never change it.",
     '🔥 3+ wins in a row and 🧊 3+ losses in a row are display only; they never change matching.',
-    "**Standings** score each game by who you beat: a win over stronger players earns more than a win over weaker ones, and a loss to weaker players costs more. A short night is pulled towards 50, so a lucky night can't top the table. You need 75% of the night's typical games to be ranked."],
+    "**Standings** rank players by win percentage, then total wins, then average opponent difficulty. Players tied on all three share a place. You need 75% of the night’s typical games to be ranked."],
 };
 function howItWorks() {
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), rows = items => items.map(t => `<div class="row-cell">${md(t)}</div>`).join('');
@@ -2499,18 +2483,89 @@ const alertBox = (title, message, buttons) => `<div class="alert-shade"><div cla
     `<button class="${b.strong ? 'strong' : ''}" data-act="${b.act}" ${b.id ? `data-id="${b.id}"` : ''}>${esc(b.label)}</button>`).join('')}</div></div></div>`;
 const stat = (v, label) => `<span class="stat"><strong>${v ?? '–'}</strong><small>${label}</small></span>`;
 
+// Draw both versions from the same high-resolution trophy artwork.
+const trophyColors = [
+  ['#945209', '#fff0a1', '#d79a19', '#825207', '#ffe28b'],
+  ['#536a70', '#f6ffff', '#a4b8bb', '#516a6d', '#e8f5f5'],
+  ['#733118', '#ffd0a5', '#c1744d', '#76361d', '#ffc192']
+];
+const trophyCanvases = [];
+const trophyImageURLs = [];
+function trophyArtwork(place) {
+  if (trophyCanvases[place]) return trophyCanvases[place];
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 300;
+  const g = canvas.getContext('2d');
+  g.scale(3, 3);
+  const colors = trophyColors[place];
+  const metal = g.createLinearGradient(18, 0, 103, 0);
+  colors.forEach((color, i) => metal.addColorStop([0, .21, .45, .72, 1][i], color));
+  const handles = new Path2D('M32 28C21 9 3 16 6 33C9 47 20 49 40 59 M88 28C99 9 117 16 114 33C111 47 100 49 80 59');
+  g.lineCap = 'round';
+  g.strokeStyle = colors[0];
+  g.lineWidth = 6;
+  g.stroke(handles);
+  g.strokeStyle = colors[4];
+  g.lineWidth = 2.5;
+  g.stroke(handles);
+  const cup = new Path2D('M26 20H94C93 47 83 65 66 70V77C66 83 72 85 79 87L81 93H39L41 87C48 85 54 83 54 77V70C37 65 27 47 26 20Z');
+  g.fillStyle = metal;
+  g.fill(cup);
+  g.strokeStyle = colors[0];
+  g.lineWidth = 1;
+  g.stroke(cup);
+  g.fillStyle = colors[4];
+  g.beginPath();
+  g.ellipse(60, 20, 34, 5, 0, 0, 2 * Math.PI);
+  g.fill();
+  g.fillStyle = colors[0];
+  g.beginPath();
+  g.ellipse(60, 20, 31, 2.6, 0, 0, 2 * Math.PI);
+  g.fill();
+  g.fillStyle = metal;
+  g.beginPath();
+  g.roundRect(34, 88, 52, 9, 2);
+  g.fill();
+  trophyCanvases[place] = canvas;
+  return canvas;
+}
+
+// Floor lines run towards a vanishing point above the stage; net 30–570 wide, top at 108, floor horizon at 168.
+const floor = [-48, 36, 300, 564, 648].map(x => `M${x} 300L${(x + (300 - x) * 0.239).toFixed(1)} 168`).join('');
+const courtArt = `<svg class="arena" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true"><defs>
+    <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07534d"/><stop offset=".55" stop-color="#258c7c"/><stop offset="1" stop-color="#20af8b"/></linearGradient>
+    <radialGradient id="al"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <pattern id="am" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M7 0V7M0 7H7" stroke="#fff" stroke-opacity=".09" stroke-width=".6"/></pattern></defs>
+  <rect width="600" height="300" fill="url(#ag)"/><circle cx="60" cy="-15" r="260" fill="url(#al)"/><circle cx="540" cy="-15" r="260" fill="url(#al)"/>
+  <path d="${floor}M0 210H600M0 258H600M0 168H600" stroke="#fff" stroke-opacity=".16" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/>
+  <rect x="30" y="108" width="540" height="60" fill="url(#am)"/><rect x="30" y="108" width="540" height="3" fill="#fff" fill-opacity=".75"/>
+  <rect x="27" y="102" width="4" height="72" rx="2" fill="#fff" fill-opacity=".6"/><rect x="569" y="102" width="4" height="72" rx="2" fill="#fff" fill-opacity=".6"/>
+  </svg>`;
+
+// Rasterize the same inline artwork as the live stage at the PNG's 2x resolution.
+function stageImage(svg, width, height) {
+  const source = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" `);
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+  });
+}
+
 /** The whole standings as one PNG: the session title, the podium, the ranked table and players not ranked yet. Drawn on a canvas in a light look at a fixed size, whatever the screen's theme or width. */
-function standingsImage() {
+async function standingsImage() {
   const W = 750, X = 32, R = W - X, ROW = 46, FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
-  const MEDAL = [['#ffd659', '#cc8f0d'], ['#e6ebf2', '#949eab'], ['#eda366', '#9e5929']], COLS = ['Won', 'Lost', 'Played', 'Win %', 'Score'];
+  const MEDAL = [['#ffd659', '#cc8f0d'], ['#e6ebf2', '#949eab'], ['#eda366', '#9e5929']], COLS = ['Won', 'Lost', 'Played', 'Win %', 'Diff %'];
   const blocks = [standings()].filter(x => x.all.length);
-  const podH = 200, h = 120 + blocks.reduce((t, x) => t + (x.top.length ? podH + 16 : 0) + (x.rows.length ? 26 + x.rows.length * ROW : 0)
+  const podH = 334, h = 120 + blocks.reduce((t, x) => t + (x.top.length ? podH + 16 : 0) + (x.rows.length ? 26 + x.rows.length * ROW : 0)
     + (x.others.length ? 40 + x.others.length * ROW : 0) + 24, 0) + 40;
   const c = document.createElement('canvas'); c.width = W * 2; c.height = h * 2;
   const g = c.getContext('2d'); g.scale(2, 2);
-  const font = (size, weight = 400) => { g.font = `${weight} ${size}px ${FONT}`; };
+  const font = (size, weight, family) => { g.font = `${weight} ${size}px ${family}`; };
   const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
-  const text = (t, x, y, { size = 16, weight = 400, color = '#1c1c1e', align = 'left', max = 9999 } = {}) => { font(size, weight); g.fillStyle = color; g.textAlign = align; g.fillText(fit(String(t), max), x, y); };
+  const text = (t, x, y, { size = 16, weight = 400, color = '#1c1c1e', align = 'left', max = 9999, family = FONT } = {}) => { font(size, weight, family); g.fillStyle = color; g.textAlign = align; g.fillText(fit(String(t), max), x, y); };
   const round = (x, y, w, hh, r, fill) => { g.beginPath(); g.roundRect(x, y, w, hh, r); g.fillStyle = fill; g.fill(); };
   g.fillStyle = '#f2f2f7'; g.fillRect(0, 0, W, h);
   text(title(S), X, 52, { size: 30, weight: 700, max: R - X });
@@ -2522,7 +2577,7 @@ function standingsImage() {
     if (rank) { g.beginPath(); g.arc(X + 28, y + ROW / 2, 13, 0, 7); g.fillStyle = rank <= 3 ? MEDAL[rank - 1][1] : '#e5e5ea'; g.fill(); }
     text(rank || '–', X + 28, y + ROW / 2 + 5, { size: 14, weight: 800, color: rank && rank <= 3 ? '#fff' : '#6c6c70', align: 'center' });
     text(r.p.name, X + 54, y + ROW / 2 + 6, { size: 17, weight: 600, max: colX(0) - 40 - X - 54 });
-    [r.w, r.n - r.w, r.n, r.n ? Math.round(r.w * 100 / r.n) : '–', r.n ? r.sc.toFixed(1) : '–'].forEach((v, k) =>
+    [r.w, r.n - r.w, r.n, r.n ? Math.round(r.w * 100 / r.n) : '–', r.n ? r.difficulty.toFixed(1) : '–'].forEach((v, k) =>
       text(v, colX(k), y + ROW / 2 + 6, { size: 17, weight: k === 4 ? 700 : 500, align: 'center' }));
     if (!top) { g.fillStyle = '#e5e5ea'; g.fillRect(X + 54, y, R - X - 54, 1); }
     y += ROW;
@@ -2534,18 +2589,29 @@ function standingsImage() {
   };
   for (const x of blocks) {
     if (x.top.length) {
-      const grad = g.createLinearGradient(0, y, 0, y + podH); grad.addColorStop(0, '#0a121c'); grad.addColorStop(1, '#1d4f75');
-      round(X, y, R - X, podH, 18, grad);
-      const order = [1, 0, 2].filter(i => i < x.top.length), w = (R - X - 28 - 10 * (order.length - 1)) / order.length;
+      const court = await stageImage(courtArt, R - X, podH);
+      g.save();
+      g.beginPath(); g.roundRect(X, y, R - X, podH, 18); g.clip();
+      g.drawImage(court, X, y, R - X, podH);
+      const order = [1, 0, 2].filter(i => i < x.top.length);
+      const w = (R - X - 28 - 4 * (order.length - 1)) / order.length;
       order.forEach((i, k) => {
-        const grp = x.top[i], bx = X + 14 + k * (w + 10), bh = [96, 70, 54][i], by = y + podH - bh;
-        const bg = g.createLinearGradient(0, by, 0, y + podH); bg.addColorStop(0, MEDAL[i][0]); bg.addColorStop(1, MEDAL[i][1]);
-        g.beginPath(); g.roundRect(bx, by, w, bh, [10, 10, 0, 0]); g.fillStyle = bg; g.fill();
-        text(i + 1, bx + w / 2, by + Math.min(bh - 10, 52), { size: i ? 34 : 44, weight: 900, color: '#fff', align: 'center' });
-        const recs = new Set(grp.map(r => `${r.w}–${r.n - r.w}`)), rec = recs.size === 1 ? [...recs][0] + ' · ' : '';
-        text(grp.map(r => r.p.name).join(' · '), bx + w / 2, by - 30, { size: 17, weight: 700, color: '#fff', align: 'center', max: w });
-        text(`${rec}${grp[0].sc.toFixed(1)}`, bx + w / 2, by - 10, { size: 13, weight: 600, color: 'rgba(255,255,255,.8)', align: 'center' });
+        const grp = x.top[i], bx = X + 14 + k * (w + 4), cx = bx + w / 2;
+        const bh = [121, 100, 86][i], by = y + podH - bh - 18;
+        const panel = g.createLinearGradient(bx, by, bx + w, by + bh);
+        panel.addColorStop(0, '#125653');
+        panel.addColorStop(1, '#063633');
+        round(bx, by, w, bh, [7, 7, 3, 3], panel);
+        round(bx, by, w, 5, [7, 7, 0, 0], trophyColors[i][1]);
+        const cupWidth = [160, 126, 110][i], cupHeight = cupWidth * 100 / 120;
+        g.drawImage(trophyArtwork(i), cx - cupWidth / 2, by - cupHeight + 2, cupWidth, cupHeight);
+        const label = { align: 'center', color: '#fff9e7', family: 'sans-serif' };
+        text(i + 1, cx, by + 27, { ...label, size: 16, color: trophyColors[i][1] });
+        text(grp.map(r => r.p.name).join(' · '), cx, by + 53, { ...label, size: 23, weight: 600, max: w - 16 });
+        const { w: won, n } = grp[0];
+        text(`${won}–${n - won} · ${Math.round(100 * won / n)}%`, cx, by + 73, { ...label, size: 14 });
       });
+      g.restore();
       y += podH + 16;
     }
     if (x.rows.length) {
@@ -2559,7 +2625,7 @@ function standingsImage() {
     }
     y += 24;
   }
-  text('Shuttle Queue · Score: 75% win rate, 25% results against what each player\'s own level predicted', W / 2, h - 22, { size: 12, color: '#8e8e93', align: 'center' });
+  text('Shuttle Queue · Ranked by win percentage, then wins, then opponent difficulty (Diff %)', W / 2, h - 22, { size: 12, color: '#8e8e93', align: 'center' });
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 
@@ -2730,38 +2796,18 @@ function renderModal() {
     if (tab === 'standings') {
       const { all, minimum, rows, others, place, top } = standings();
       const order = [1, 0, 2].filter(i => i < top.length);
-      const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-      // Steps rise the first time the podium shows, not on every live update.
+      // Fade in the podium only when standings first open.
       const rise = m.risen ? '' : 'rise'; m.risen = true;
-      // A gold shuttlecock above the winner (cork down: feather skirt with ribs and a thread band, white cork).
-      const crown = `<svg class="crown" viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd659"/><stop offset="1" stop-color="#cc8f0d"/></linearGradient></defs>
-        <path d="M8.6 21 .5 1.8Q12 4.8 23.5 1.8L15.4 21Z" fill="url(#cg)"/>
-        <path d="M9.4 20.4 4.8 3M10.7 20.4 8.4 3.2M12 20.4V3.4M13.3 20.4 15.6 3.2M14.6 20.4 19.2 3M4.8 11.4Q12 13.2 19.2 11.4" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/>
-        <ellipse cx="12" cy="24.5" rx="5.3" ry="5.1" fill="#fff" stroke="#cc8f0d"/></svg>`;
-      // Floor lines run towards a vanishing point above the stage; net 30–570 wide, top at 108, floor horizon at 168.
-      const floor = [-48, 36, 300, 564, 648].map(x => `M${x} 300L${(x + (300 - x) * 0.239).toFixed(1)} 168`).join('');
-      const arena = `<svg class="arena" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true"><defs>
-          <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a121c"/><stop offset=".55" stop-color="#142e47"/><stop offset="1" style="stop-color:var(--court)"/></linearGradient>
-          <radialGradient id="al"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-          <pattern id="am" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M7 0V7M0 7H7" stroke="#fff" stroke-opacity=".09" stroke-width=".6"/></pattern></defs>
-        <rect width="600" height="300" fill="url(#ag)"/><circle cx="60" cy="-15" r="260" fill="url(#al)"/><circle cx="540" cy="-15" r="260" fill="url(#al)"/>
-        <path d="${floor}M0 210H600M0 258H600M0 168H600" stroke="#fff" stroke-opacity=".16" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/>
-        <rect x="30" y="108" width="540" height="60" fill="url(#am)"/><rect x="30" y="108" width="540" height="3" fill="#fff" fill-opacity=".75"/>
-        <rect x="27" y="102" width="4" height="72" rx="2" fill="#fff" fill-opacity=".6"/><rect x="569" y="102" width="4" height="72" rx="2" fill="#fff" fill-opacity=".6"/>
-        <path d="M60 98Q240 -18 528 36" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>
-        <ellipse cx="528" cy="36" rx="3" ry="3" fill="#fff" fill-opacity=".85"/></svg>
-        <svg class="emblem" viewBox="-100 -130 200 200" aria-hidden="true"><defs><pattern id="as" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0V6M0 6H6" stroke="#fff" stroke-width=".7"/></pattern></defs>
-          ${[-31.5, 31.5].map(a => `<g transform="rotate(${a})"><ellipse cx="0" cy="-62" rx="24" ry="31" fill="url(#as)" stroke="#fff" stroke-width="3"/><path d="M0 -31V30" stroke="#fff" stroke-width="2.5"/><rect x="-3.5" y="30" width="7" height="28" rx="3" fill="#fff"/></g>`).join('')}</svg>`;
-      const podium = top.length ? `<div class="stage ${rise}">${arena}<div class="podium" style="grid-template-columns:repeat(${order.length},minmax(0,1fr))">${order.map(i => {
+      const podium = top.length ? `<div class="stage ${rise}">${courtArt}<div class="podium" style="grid-template-columns:repeat(${order.length},minmax(0,1fr))">${order.map(i => {
         const g = top[i], recs = new Set(g.map(r => `${r.w}–${r.n - r.w}`)), rec = recs.size === 1 ? [...recs][0] : '', who = g.map(r => r.p.name).join(' · ');
-        return `<div class="pod p${i + 1}${g.length > 1 ? ' shared' : ''}" role="img" aria-label="Place ${i + 1}${g.length > 1 ? ', shared' : ''}: ${esc(who)}${rec ? ', ' + rec : ''}, score ${g[0].sc.toFixed(1)}">
-          ${crown}<span class="badges" aria-hidden="true">${g.slice(0, 3).map(r => `<span class="badge">${esc(initials(r.p.name))}</span>`).join('')}</span>
-          <b aria-hidden="true">${esc(who)}</b><span class="rec" aria-hidden="true">${rec ? `<span>${rec}</span>` : ''}<span>${g[0].sc.toFixed(1)}</span></span>
-          <div class="block" aria-hidden="true">${i + 1}</div></div>`; }).join('')}</div></div>` : '';
+        return `<div class="pod p${i + 1}${g.length > 1 ? ' shared' : ''}" role="img" aria-label="Place ${i + 1}${g.length > 1 ? ', shared' : ''}: ${esc(who)}${rec ? ', ' + rec : ''}, win rate ${Math.round(100 * g[0].w / g[0].n)}%">
+          <img src="${(trophyImageURLs[i] ??= trophyArtwork(i).toDataURL())}" alt="">
+          <div class="block" aria-hidden="true"><span class="pod-rank">${i + 1}</span><b>${esc(who)}</b>
+            <span class="rec">${rec ? rec + ' · ' : ''}${Math.round(100 * g[0].w / g[0].n)}%</span></div></div>`; }).join('')}</div></div>` : '';
       const srow = (r, rank) => `<div class="row-cell srow"><span class="rank ${rank && rank <= 3 ? 'm' + rank : ''}" aria-label="${rank ? 'Rank ' + rank : 'Not ranked'}">${rank || '–'}</span><b>${esc(r.p.name)}</b><span class="stats">
-          ${stat(r.w, 'Won')}${stat(r.n - r.w, 'Lost')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.sc.toFixed(1) : null, 'Score')}</span></div>`;
+          ${stat(r.w, 'Won')}${stat(r.n - r.w, 'Lost')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.difficulty.toFixed(1) : null, 'Diff %')}</span></div>`;
       body = all.length ? podium + (rows.length ? section(top.length ? 'Ranked' : '', rows.map((r, i) => srow(r, place[i])).join(''),
-        `Ranked by Score: mostly win rate (75%); the rest (25%) compares each result with what your own level against the opponents predicted, so among similar records, beating stronger players counts more. Four extra games at 50 keep one or two lucky games from topping the table. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
+        `Ranked by win percentage, then total wins, then opponent difficulty. Diff % is your average predicted chance of losing based on your level and the opposing players’ levels. Exact ties share a place. Ranking needs ${plural(minimum, 'game')}, three quarters of a typical night here.`) : '')
         + (others.length ? section(`Not ranked · played under ${minimum}`, others.map(r => srow(r, null)).join('')) : '')
         : section('', '<div class="row-cell muted">No players yet.</div>');
     } else {
@@ -3436,7 +3482,7 @@ document.addEventListener('click', e => {
     case 'standingsShot': standingsImage().then(blob => {
       const day = new Date(S.date), file = `standings-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.png`;
       ui.modal = { type: 'standingsShot', blob, file, url: URL.createObjectURL(blob), back: { ...m, risen: true } }; renderModal();
-    }); return;
+    }).catch(() => alert('Could not generate the standings image. Please try again.')); return;
     case 'shotBack': URL.revokeObjectURL(m.url); ui.modal = m.back; return renderModal();
     case 'shotShare': navigator.share({ files: [new File([m.blob], m.file, { type: 'image/png' })], title: title(S) }).catch(() => {}); return;
     case 'shotSave': { const a = document.createElement('a'); a.href = m.url; a.download = m.file; document.body.append(a); a.click(); a.remove(); return; }
@@ -3755,26 +3801,21 @@ function queueMatchingSelfCheck() {
     console.assert(!(S.nextGames || []).some(x => x.a.includes(g.a[0]) || x.b.includes(g.a[0])), 'sitting out drops the settled game');
     Date.now = realNow;
   }
-  // Standings: score follows who you beat; game length doesn't count, so equal records against equal opponents draw; draws share a place.
+  // Standings use difficulty only after win rate and wins.
   const game = (w, l, mins = 10, won = true) => ({ a: [w], b: [l], winner: won ? 0 : 1, start: 0, end: mins * 60000 });
   const sp = (id, skill) => ({ id, name: id, skill });
   S = { players: [sp('A', 3.4), sp('B', 3.4), sp('W', 1), sp('H', 5)], courts: [], results: [...Array(5).fill(game('A', 'W')), ...Array(5).fill(game('B', 'H'))], tournament: null };
-  console.assert(score('B') > score('A'), 'beating stronger players scores above beating weaker ones');
-  S.results = [...Array(4).fill(game('A', 'W')), game('A', 'W', 10, false), ...Array(4).fill(game('B', 'H')), game('B', 'H', 10, false)];
-  console.assert(score('A') < score('B'), 'losing to a weaker player costs more than losing to a stronger one');
-  S.results = [...Array(7).fill(game('A', 'W', 4)), game('A', 'W', 4, false), ...Array(7).fill(game('B', 'W', 20)), game('B', 'W', 20, false)];
-  console.assert(score('A') === score('B'), "game length doesn't count: equal records against equal opponents draw");
-  console.assert(places([70, 70, 70, 64, 61, 61, 50]).join() === '1,1,1,2,3,3,4', 'draws share a place; the next score takes the next place');
-  // Score: 75% win rate, 25% each player's own level against the opponents' average. A Low beginner partnering a Low interm
-  // against two Low interms is the underdog, so the same win is worth a little more to them than to their partner.
+  console.assert(standings().rows[0].p.id === 'B', 'harder opponents break an identical record tie');
+  const record = (id, foe, w, l) => [...Array(w).fill(game(id, foe)), ...Array(l).fill(game(foe, id))];
+  S.results = [...record('A', 'W', 5, 5), ...record('B', 'H', 4, 4), { ...game('B', 'W'), winner: null }];
+  const rankOf = id => { const { rows, place } = standings(); return place[rows.findIndex(r => r.p.id === id)]; };
+  console.assert(rankOf('A') < rankOf('B') && played('B') === 8, '5–5 beats 4–4 even against easier opponents, ignoring cancellations');
+  S.results = [...record('A', 'W', 5, 4), ...record('B', 'H', 6, 6)];
+  console.assert(rankOf('A') < rankOf('B'), 'win rate comes before total wins');
+  S.results = [game('A', 'W', 4), game('B', 'W', 20)];
+  console.assert(standings().place.join() === '1,1,2' && standings().top[0].length === 2, 'equal records and difficulty share a podium place regardless of duration');
   S = { players: [pl(1, 'lb'), pl(2.6, 'i1'), pl(2.6, 'i2'), pl(2.6, 'i3')], courts: [], results: [{ a: ['plb-1', 'pi1-2.6'], b: ['pi2-2.6', 'pi3-2.6'], winner: 0, start: 0, end: 1 }], tournament: null };
-  console.assert(Math.abs(score('pi1-2.6') - 60) < 1e-9 && Math.abs(score('plb-1') - (50 + 100 * (1 - (0.75 * 0.5 + 0.25 / (1 + 10 ** (1.6 / SPREAD)))) / 5)) < 1e-9 && score('plb-1') > score('pi1-2.6'),
-    "the score uses each player's own level, not the pair's average");
-  // Win rate weighs most: 3 wins in 4 against much weaker opponents still beat 2 wins in 4 against much stronger ones.
-  const g4 = (me, foes, won) => Array.from({ length: 4 }, (_, k) => ({ a: [me, 'pm-2.6'], b: foes, winner: k < won ? 0 : 1, start: 0, end: 1 }));
-  S = { players: [pl(2.6, 'e'), pl(2.6, 'h'), pl(2.6, 'm'), pl(1, 'w1'), pl(1, 'w2'), pl(4.2, 's1'), pl(4.2, 's2')], courts: [], tournament: null,
-    results: [...g4('pe-2.6', ['pw1-1', 'pw2-1'], 3), ...g4('ph-2.6', ['ps1-4.2', 'ps2-4.2'], 2)] };
-  console.assert(score('pe-2.6') > score('ph-2.6'), 'win rate weighs more than who you beat');
+  console.assert(difficulty('pi1-2.6') === 50 && difficulty('plb-1') > 50, 'difficulty compares individual level with opposing team average');
   S = { players: [pl(3, 1), pl(3, 2)], courts: [], results: [{ winner: 0, a: ['p1-3'], b: ['x'] }], tournament: null };
   console.assert(queue()[0].name === '2', 'fewer games goes first');
   S.players[0].first = true;
