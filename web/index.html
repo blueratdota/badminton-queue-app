@@ -318,6 +318,12 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 
 /* podium */
 .stage{position:relative;border-radius:20px;padding:24px 14px 18px;overflow:hidden;background:#087b68}
+.stage.courtside{aspect-ratio:1672/941;padding:0;container-type:inline-size}
+.courtside-art{position:absolute;inset:0;display:block;width:100%;height:100%}
+.courtside .pod{position:absolute;left:var(--pod-x);top:var(--pod-y);width:26%;transform:translateX(-50%);gap:.55cqw}
+.courtside .pod b{max-width:100%;font-size:3.25cqw;line-height:1.1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.courtside .pod-rank{font-size:2.45cqw}
+.courtside .rec{font-size:2.55cqw}
 .stage .arena{position:absolute;inset:0;width:100%;height:100%}
 .podium{position:relative;display:grid;gap:4px;align-items:end}
 .pod{display:grid;justify-items:center;min-width:0;text-align:center;color:#fff9e7;font-family:"Arial Narrow","Roboto Condensed",system-ui,sans-serif}
@@ -2483,6 +2489,36 @@ const alertBox = (title, message, buttons) => `<div class="alert-shade"><div cla
     `<button class="${b.strong ? 'strong' : ''}" data-act="${b.act}" ${b.id ? `data-id="${b.id}"` : ''}>${esc(b.label)}</button>`).join('')}</div></div></div>`;
 const stat = (v, label) => `<span class="stat"><strong>${v ?? '–'}</strong><small>${label}</small></span>`;
 
+const courtsideArt = `${ASSET}courtside-podium.webp`;
+// Centers and label tops of the gold, silver and bronze step faces.
+const courtsidePositions = [[.5, .585], [.217, .637], [.783, .669]];
+const courtsideHeight = width => Math.round(width * 941 / 1672);
+
+function podiumLabel(group) {
+  const records = new Set(group.map(r => `${r.w}–${r.n - r.w}`));
+  const record = records.size === 1 ? [...records][0] : '';
+  const winRate = `${Math.round(100 * group[0].w / group[0].n)}%`;
+  return { name: group.map(r => r.p.name).join(' · '), record, winRate,
+    summary: record ? `${record} · ${winRate}` : winRate };
+}
+
+function standingsPodium(top, rise) {
+  if (!top.length) return '';
+  const full = top.length === 3;
+  const places = [1, 0, 2].filter(i => i < top.length).map(i => {
+    const group = top[i], { name, record, winRate, summary } = podiumLabel(group);
+    const [x, y] = courtsidePositions[i];
+    const position = full ? ` style="--pod-x:${100 * x}%;--pod-y:${100 * y}%"` : '';
+    const label = `Place ${i + 1}${group.length > 1 ? ', shared' : ''}: ${name}${record ? ', ' + record : ''}, win rate ${winRate}`;
+    const details = `<span class="pod-rank">${i + 1}</span><b>${esc(name)}</b><span class="rec">${summary}</span>`;
+    const content = full ? details : `<img src="${(trophyImageURLs[i] ??= trophyArtwork(i).toDataURL())}" alt=""><div class="block">${details}</div>`;
+    return `<div class="pod p${i + 1}${group.length > 1 ? ' shared' : ''}"${position} role="img" aria-label="${esc(label)}">${content}</div>`;
+  }).join('');
+  return full
+    ? `<div class="stage courtside ${rise}"><img class="courtside-art" src="${courtsideArt}" alt="">${places}</div>`
+    : `<div class="stage ${rise}">${courtArt}<div class="podium" style="grid-template-columns:repeat(${top.length},minmax(0,1fr))">${places}</div></div>`;
+}
+
 // Draw both versions from the same high-resolution trophy artwork.
 const trophyColors = [
   ['#945209', '#fff0a1', '#d79a19', '#825207', '#ffe28b'],
@@ -2501,28 +2537,32 @@ function trophyArtwork(place) {
   const colors = trophyColors[place];
   const metal = g.createLinearGradient(18, 0, 103, 0);
   colors.forEach((color, i) => metal.addColorStop([0, .21, .45, .72, 1][i], color));
-  const handles = new Path2D('M32 28C21 9 3 16 6 33C9 47 20 49 40 59 M88 28C99 9 117 16 114 33C111 47 100 49 80 59');
-  g.lineCap = 'round';
-  g.strokeStyle = colors[0];
-  g.lineWidth = 6;
-  g.stroke(handles);
-  g.strokeStyle = colors[4];
-  g.lineWidth = 2.5;
-  g.stroke(handles);
-  const cup = new Path2D('M26 20H94C93 47 83 65 66 70V77C66 83 72 85 79 87L81 93H39L41 87C48 85 54 83 54 77V70C37 65 27 47 26 20Z');
+  // Feather-shaped handles frame the facets without closing the space around the cup.
+  const featherHandle = new Path2D('M42 62C30 57 9 41 6 14C22 19 37 32 42 62ZM34 49C20 38 16 28 14 25C23 29 30 37 34 49Z');
   g.fillStyle = metal;
+  g.fill(featherHandle, 'evenodd');
+  g.save();
+  g.translate(120, 0);
+  g.scale(-1, 1);
+  g.fill(featherHandle, 'evenodd');
+  g.restore();
+
+  const cup = new Path2D('M27 19L43 14H77L93 19L86 47L70 65L65 70V81L80 89H40L55 81V70L50 65L34 47Z');
   g.fill(cup);
   g.strokeStyle = colors[0];
   g.lineWidth = 1;
   g.stroke(cup);
-  g.fillStyle = colors[4];
-  g.beginPath();
-  g.ellipse(60, 20, 34, 5, 0, 0, 2 * Math.PI);
-  g.fill();
   g.fillStyle = colors[0];
-  g.beginPath();
-  g.ellipse(60, 20, 31, 2.6, 0, 0, 2 * Math.PI);
-  g.fill();
+  g.fill(new Path2D('M29 19L44 15H76L91 19L76 24H44Z'));
+  g.fillStyle = colors[4];
+  g.fill(new Path2D('M29 21L44 25L47 54L34 47Z'));
+  g.fillStyle = colors[3];
+  g.fill(new Path2D('M91 21L76 25L73 54L86 47Z'));
+
+  // A shuttlecock on the face ties the award to the sport.
+  g.strokeStyle = colors[1];
+  g.lineWidth = 1.3;
+  g.stroke(new Path2D('M51 32L56 46H64L69 32ZM56 33L59 46M64 33L61 46M57 48Q60 55 63 48'));
   g.fillStyle = metal;
   g.beginPath();
   g.roundRect(34, 88, 52, 9, 2);
@@ -2546,11 +2586,15 @@ const courtArt = `<svg class="arena" viewBox="0 0 600 300" preserveAspectRatio="
 // Rasterize the same inline artwork as the live stage at the PNG's 2x resolution.
 function stageImage(svg, width, height) {
   const source = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" `);
+  return podiumImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source));
+}
+
+function podiumImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = reject;
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+    image.src = src;
   });
 }
 
@@ -2559,7 +2603,8 @@ async function standingsImage() {
   const W = 750, X = 32, R = W - X, ROW = 46, FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
   const MEDAL = [['#ffd659', '#cc8f0d'], ['#e6ebf2', '#949eab'], ['#eda366', '#9e5929']], COLS = ['Won', 'Lost', 'Played', 'Win %', 'Diff %'];
   const blocks = [standings()].filter(x => x.all.length);
-  const podH = 334, h = 120 + blocks.reduce((t, x) => t + (x.top.length ? podH + 16 : 0) + (x.rows.length ? 26 + x.rows.length * ROW : 0)
+  const podiumHeight = x => x.top.length === 3 ? courtsideHeight(R - X) : 334;
+  const h = 120 + blocks.reduce((t, x) => t + (x.top.length ? podiumHeight(x) + 16 : 0) + (x.rows.length ? 26 + x.rows.length * ROW : 0)
     + (x.others.length ? 40 + x.others.length * ROW : 0) + 24, 0) + 40;
   const c = document.createElement('canvas'); c.width = W * 2; c.height = h * 2;
   const g = c.getContext('2d'); g.scale(2, 2);
@@ -2588,7 +2633,25 @@ async function standingsImage() {
     g.save(); g.beginPath(); g.roundRect(X, y0, R - X, y - y0, 12); g.strokeStyle = '#d1d1d6'; g.stroke(); g.restore();
   };
   for (const x of blocks) {
-    if (x.top.length) {
+    if (x.top.length === 3) {
+      const width = R - X, height = podiumHeight(x);
+      const art = await podiumImage(courtsideArt);
+      g.save();
+      g.beginPath(); g.roundRect(X, y, width, height, 18); g.clip();
+      g.drawImage(art, X, y, width, height);
+      x.top.forEach((group, i) => {
+        const [left, top] = courtsidePositions[i];
+        const cx = X + width * left, labelTop = y + height * top;
+        const { name, summary } = podiumLabel(group);
+        const label = { align: 'center', color: '#fff9e7', family: 'sans-serif', max: width * .26 };
+        text(i + 1, cx, labelTop + width * .022, { ...label, size: width * .0245, color: trophyColors[i][1] });
+        text(name, cx, labelTop + width * .06, { ...label, size: width * .0325, weight: 600 });
+        text(summary, cx, labelTop + width * .094, { ...label, size: width * .0255 });
+      });
+      g.restore();
+      y += height + 16;
+    } else if (x.top.length) {
+      const podH = podiumHeight(x);
       const court = await stageImage(courtArt, R - X, podH);
       g.save();
       g.beginPath(); g.roundRect(X, y, R - X, podH, 18); g.clip();
@@ -2608,8 +2671,7 @@ async function standingsImage() {
         const label = { align: 'center', color: '#fff9e7', family: 'sans-serif' };
         text(i + 1, cx, by + 27, { ...label, size: 16, color: trophyColors[i][1] });
         text(grp.map(r => r.p.name).join(' · '), cx, by + 53, { ...label, size: 23, weight: 600, max: w - 16 });
-        const { w: won, n } = grp[0];
-        text(`${won}–${n - won} · ${Math.round(100 * won / n)}%`, cx, by + 73, { ...label, size: 14 });
+        text(podiumLabel(grp).summary, cx, by + 73, { ...label, size: 14 });
       });
       g.restore();
       y += podH + 16;
@@ -2795,15 +2857,9 @@ function renderModal() {
     let body;
     if (tab === 'standings') {
       const { all, minimum, rows, others, place, top } = standings();
-      const order = [1, 0, 2].filter(i => i < top.length);
       // Fade in the podium only when standings first open.
       const rise = m.risen ? '' : 'rise'; m.risen = true;
-      const podium = top.length ? `<div class="stage ${rise}">${courtArt}<div class="podium" style="grid-template-columns:repeat(${order.length},minmax(0,1fr))">${order.map(i => {
-        const g = top[i], recs = new Set(g.map(r => `${r.w}–${r.n - r.w}`)), rec = recs.size === 1 ? [...recs][0] : '', who = g.map(r => r.p.name).join(' · ');
-        return `<div class="pod p${i + 1}${g.length > 1 ? ' shared' : ''}" role="img" aria-label="Place ${i + 1}${g.length > 1 ? ', shared' : ''}: ${esc(who)}${rec ? ', ' + rec : ''}, win rate ${Math.round(100 * g[0].w / g[0].n)}%">
-          <img src="${(trophyImageURLs[i] ??= trophyArtwork(i).toDataURL())}" alt="">
-          <div class="block" aria-hidden="true"><span class="pod-rank">${i + 1}</span><b>${esc(who)}</b>
-            <span class="rec">${rec ? rec + ' · ' : ''}${Math.round(100 * g[0].w / g[0].n)}%</span></div></div>`; }).join('')}</div></div>` : '';
+      const podium = standingsPodium(top, rise);
       const srow = (r, rank) => `<div class="row-cell srow"><span class="rank ${rank && rank <= 3 ? 'm' + rank : ''}" aria-label="${rank ? 'Rank ' + rank : 'Not ranked'}">${rank || '–'}</span><b>${esc(r.p.name)}</b><span class="stats">
           ${stat(r.w, 'Won')}${stat(r.n - r.w, 'Lost')}${stat(r.n, 'Played')}${stat(r.n ? Math.round(r.w * 100 / r.n) : null, 'Win %')}${stat(r.n ? r.difficulty.toFixed(1) : null, 'Diff %')}</span></div>`;
       body = all.length ? podium + (rows.length ? section(top.length ? 'Ranked' : '', rows.map((r, i) => srow(r, place[i])).join(''),
