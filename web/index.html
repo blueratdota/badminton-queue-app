@@ -509,7 +509,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
     <div class="role-bar" id="roleBar" hidden></div>
     <div class="tools" id="tools" hidden>
       <div class="glass" role="toolbar" aria-label="Session tools" id="adminTools">
-        <button class="tb" data-icon="gear" data-act="open" data-modal="settings" aria-label="Settings" title="Settings"></button>
+        <button class="tb" data-icon="gear" data-act="open" data-modal="settings" aria-label="Session Settings" title="Session Settings"></button>
         <button class="tb" data-icon="userPlus" data-act="menu" data-menu="add" aria-label="Players" title="Players"></button>
         <button class="tb" data-icon="trophy" data-act="open" data-modal="results" aria-label="Standings" title="Standings"></button>
       </div>
@@ -1860,6 +1860,9 @@ let sessionsUnsub = null, clubsUnsub = null;
 let pendingOpenSessionId = null;
 let toastTimer = null;
 const isReadOnly = () => Boolean(activeClub && clubRole === 'player');
+const isClubAdmin = () => Boolean(activeClub && clubRole === 'admin'
+  && window.ClubCloud?.currentUid() === activeClub.adminUid);
+
 const persist = fn => { chain = chain.then(fn).catch(saveFailed); };
 function saveFailed(e) {
   console.warn('Save failed', e);
@@ -2255,6 +2258,7 @@ function homeView() {
   return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
     <div class="tiles">
       ${ro ? '' : tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
+      ${isClubAdmin() ? tile('Session Settings', 'Manage sessions and club admin access', 'gear', 'data-act="open" data-modal="clubSessionSettings"', 't-teal') : ''}
       ${tile('All Players', (reg => `${plural(reg.length, 'player')} across all sessions${!ro && reg.some(r => r.check) ? ` · ${plural(reg.filter(r => r.check).length, 'level check')}` : ''}`)(registry()), 'users', 'data-act="open" data-modal="allPlayers"', 't-teal')}
       ${tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
     </div>
@@ -2476,7 +2480,7 @@ function openModal(m) {
   if (m.type === 'howItWorks' && ui.modal) m.back = ui.modal; // Done returns to Session Settings
   ui.modal = m; renderModal();
 }
-function closeModal() { ui.modal = ui.modal?.back || null; renderModal(); render(); }
+function closeModal() { if (ui.modal?.type === 'changeAdminPassword' && ui.modal.busy) return; ui.modal = ui.modal?.back || null; renderModal(); render(); }
 const navBtn = (b, strong) => b ? `<button class="navbtn ${strong ? 'strong' : ''} ${b.icon ? 'iconnav' : ''}" data-act="${b.act}" ${b.id ? `id="${b.id}"` : ''} ${b.disabled ? 'disabled' : ''}${b.icon ? ` aria-label="${esc(b.label)}" title="${esc(b.label)}"` : ''}>${b.icon ? ic(b.icon) : esc(b.label)}</button>` : '';
 /** An iPad form sheet: Cancel on the left, the title, the confirming action on the right. */
 function sheet(title, body, { left = { label: 'Cancel', act: 'close' }, right = null, center = null, bottom = '', full = false, extra = '' } = {}) {
@@ -2691,10 +2695,18 @@ async function standingsImage() {
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 
+function clubSettingsSection() {
+  if (!isClubAdmin()) return '';
+  return section('Club & Live Sharing', `<button class="row-cell btnrow accent" data-act="copyPlayerLink">${ic('link')}Copy Player View Link</button>
+    <button class="row-cell btnrow accent" data-act="switchToPlayer">${ic('users')}Preview as Player (View Only)</button>
+    <button class="row-cell btnrow accent" data-act="open" data-modal="changeAdminPassword">${ic('lock')}Change Admin Password</button>
+    <button class="row-cell btnrow danger" data-act="signOutAdmin">Sign Out of Admin</button>`);
+}
+
 function renderModal() {
   const el = document.getElementById('modal');
   const m = ui.modal;
-  const noSessionOk = ['howItWorks', 'createClub', 'enterClub', 'adminUnlock', 'allPlayers', 'newSession', 'courtAlerts'];
+  const noSessionOk = ['howItWorks', 'createClub', 'enterClub', 'adminUnlock', 'allPlayers', 'newSession', 'courtAlerts', 'clubSessionSettings', 'changeAdminPassword'];
   if (!m || (!S && !noSessionOk.includes(m.type))) { el.innerHTML = ''; return; }
   const ro = isReadOnly();
   let html = '';
@@ -2887,6 +2899,27 @@ function renderModal() {
       + section('', `${share ? `<button class="row-cell btnrow accent" data-act="shotShare">Share</button>` : ''}<button class="row-cell btnrow accent" data-act="shotSave">Save Image</button>`,
         'One image of the podium and the whole table, including players not ranked yet.'),
       { full: true, left: { label: 'Back', act: 'shotBack' }, right: { label: 'Done', act: 'close' } });
+  } else if (m.type === 'clubSessionSettings' && isClubAdmin()) {
+    const sorted = [...sessions.values()].sort((a, b) => b.date - a.date);
+    const sessionButtons = ended => sorted.filter(x => (x.ended != null) === ended).map(x =>
+      `<button class="row-cell btnrow split" data-act="openSessionSettings" data-id="${esc(x.id)}"><span>${esc(title(x))}</span>${ic('chevron')}</button>`).join('');
+    const live = sessionButtons(false), pastSessions = sessionButtons(true);
+    const create = '<button class="row-cell btnrow accent" data-act="open" data-modal="newSession">Create New Session</button>';
+    html = sheet('Session Settings',
+      section('Live Sessions', (live || `<div class="row-cell muted">${sessionsLoaded ? 'No live sessions.' : 'Loading sessions…'}</div>`) + create)
+      + (pastSessions ? section('Past Sessions', pastSessions) : '') + clubSettingsSection(),
+      { left: null, right: { label: 'Done', act: 'close' } });
+  } else if (m.type === 'changeAdminPassword' && isClubAdmin()) {
+    html = sheet('Change Admin Password', `<form id="changeAdminPasswordForm" class="sec" aria-busy="${Boolean(m.busy)}">
+      <div class="group">
+        <div class="row-cell"><input class="field" type="password" name="currentPassword" autocomplete="current-password" placeholder="Current password" aria-label="Current password" required ${m.busy ? 'disabled' : ''}></div>
+        <div class="row-cell"><input class="field" type="password" name="newPassword" autocomplete="new-password" placeholder="New password (at least 6 characters)" aria-label="New password" minlength="6" required ${m.busy ? 'disabled' : ''}></div>
+        <div class="row-cell"><input class="field" type="password" name="confirmation" autocomplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" required ${m.busy ? 'disabled' : ''}></div>
+        <button type="submit" class="row-cell btnrow accent" ${m.busy ? 'disabled' : ''}>${m.busy ? 'Changing password…' : 'Change Password'}</button>
+      </div>
+      ${m.error ? `<p class="sec-f warnf" role="alert">${esc(m.error)}</p>` : ''}
+      <p class="sec-f">This changes the admin password for ${esc(activeClub.name)} across all sessions. Player links stay the same.</p>
+    </form>`, { left: { label: 'Back', act: 'close', disabled: m.busy } });
   } else if (m.type === 'settings') {
     const t = S.tournament, cur = theme();
     const sess = section('Session', `<div class="row-cell"><input class="field" id="sessName" placeholder="${esc(title({ date: S.date }))}" value="${esc(S.name || '')}" maxlength="40" aria-label="Session name"></div>
@@ -2901,10 +2934,6 @@ function renderModal() {
         <button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`);
     const courtsSec = section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
         <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`);
-    const clubSec = activeClub ? section('Club & Live Sharing', `<button class="row-cell btnrow accent" data-act="copyPlayerLink">${ic('link')}Copy Player View Link</button>
-        <button class="row-cell btnrow accent" data-act="switchToPlayer">${ic('users')}Preview as Player (View Only)</button>
-        <button class="row-cell btnrow danger" data-act="signOutAdmin">${ic('lock')}Sign Out of Admin</button>`,
-        `Players with the link watch ${esc(activeClub.name)} live without any controls.`) : '';
     const device = section('This device', `<div class="row-cell"><div class="seg" role="group" aria-label="Appearance">${['system', 'light', 'dark'].map(v =>
         `<button aria-pressed="${cur === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('')}</div></div>
         <button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`,
@@ -2913,7 +2942,7 @@ function renderModal() {
           : `<button class="row-cell btnrow accent" data-act="reopen" data-id="${S.id}">${ic('undo')}Reopen Session</button>`}
         <button class="row-cell btnrow danger" data-act="askDelete" data-id="${S.id}">${ic('trash')}Delete Session</button>`,
       S.ended != null ? `Ended ${endLabel(S)}. Reopen it to play again.` : '');
-    html = sheet('Session Settings', sess + mode + matching + lineups + courtsSec + clubSec + device + endDel,
+    html = sheet('Session Settings', sess + mode + matching + lineups + courtsSec + clubSettingsSection() + device + endDel,
       { left: null, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'newSession') {
     const earlier = [...sessions.values()].filter(x => x.players.length).sort((a, b) => b.date - a.date), pool = playerPool([...sessions.values()]);
@@ -3185,7 +3214,7 @@ const READ_ONLY_ACTIONS = new Set([
 ]);
 const NO_SESSION_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
-  'openSession', 'open', 'close', 'shade', 'closeMenu', 'theme', 'copyPlayerLink',
+  'openSession', 'openSessionSettings', 'open', 'close', 'shade', 'closeMenu', 'theme', 'copyPlayerLink',
   'switchToPlayer', 'signOutAdmin', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
   'saveEdit', 'levelApply', 'levelSnooze', 'askDelPlayer', 'delPlayer', 'askDelete',
   'deleteSession', 'reopen', 'exportDataCode', 'openImportCode', 'copyDataCode', 'importDataCode',
@@ -3208,6 +3237,37 @@ async function submitCreateClub() {
     showToast(`Club "${club.name}" created!`);
   } catch (err) {
     m.busy = false; m.error = err?.message || 'Could not create club.'; renderModal();
+  }
+}
+
+async function submitAdminPasswordChange(form) {
+  const m = ui.modal;
+  if (m?.type !== 'changeAdminPassword' || m.busy || !isClubAdmin()) return;
+  const { currentPassword, newPassword, confirmation } = Object.fromEntries(new FormData(form));
+  if (newPassword !== confirmation) {
+    const field = form.elements.namedItem('confirmation');
+    field.setCustomValidity('The new passwords do not match.');
+    field.reportValidity();
+    return;
+  }
+
+  const club = activeClub;
+  form.reset();
+  m.busy = true;
+  m.error = '';
+  renderModal();
+  try {
+    await window.ClubCloud.changeAdminPassword(club.slug, currentPassword, newPassword);
+    if (ui.modal === m) {
+      m.busy = false;
+      closeModal();
+      showToast('Admin password changed.');
+    }
+  } catch (err) {
+    if (ui.modal !== m) return;
+    m.busy = false;
+    m.error = err?.message || 'Could not change the admin password. Try again.';
+    renderModal();
   }
 }
 
@@ -3310,7 +3370,7 @@ function applyClubSnapshot(list) {
     }
     if (S) refreshSchedule();
     render();
-    if (ui.modal && ['results', 'allPlayers', 'sessionPlayers'].includes(ui.modal.type)) refreshOpenSheet();
+    if (ui.modal && ['results', 'allPlayers', 'sessionPlayers', 'clubSessionSettings'].includes(ui.modal.type)) refreshOpenSheet();
 }
 
 // Redraw a live sheet without losing the reader's place: skip while they type, keep the scroll position.
@@ -3462,9 +3522,21 @@ document.addEventListener('click', e => {
     case 'menu': return openMenu(b.dataset.menu, id, b.getBoundingClientRect());
     case 'shade': if (e.target === b) closeModal(); return;
     case 'close': return closeModal();
+    case 'openSessionSettings': {
+      if (!isClubAdmin() || m?.type !== 'clubSessionSettings' || !sessions.has(id)) return;
+      view = 'dash';
+      switchTo(id);
+      updateUrl();
+      return openModal({ type: 'settings' });
+    }
     case 'open': {
       const type = b.dataset.modal;
       if (isReadOnly() && !READ_ONLY_MODALS.has(type)) return;
+      if (type === 'clubSessionSettings' && !isClubAdmin()) return;
+      if (type === 'changeAdminPassword') {
+        if (!isClubAdmin() || !['settings', 'clubSessionSettings'].includes(m?.type)) return;
+        return openModal({ type, back: m });
+      }
       if (type === 'createClub') return openModal({ type, name: '', slug: '', slugEdited: false, password: '', confirm: '', error: '', busy: false });
       if (type === 'adminUnlock') return openModal({ type, password: '', error: '', busy: false });
       if (type === 'returning') return openModal({ type, picked: [], search: '' });
@@ -3643,6 +3715,10 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('input', e => {
   const m = ui.modal; if (!m) return;
+  if (m.type === 'changeAdminPassword') {
+    e.target.form?.elements.namedItem('confirmation')?.setCustomValidity('');
+    return;
+  }
   const v = e.target.value;
   if (e.target.id === 'alertPlayerName') { alertPrefs.playerName = v; saveAlertPrefs(); render(); return renderModal(); }
   if (e.target.id === 'ccName') { m.name = v; syncCreateClubButton(); return; }
@@ -3677,6 +3753,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'addPlayerForm') { e.preventDefault(); if (!isReadOnly()) addFromSheet(); }
   if (e.target.id === 'createClubForm') { e.preventDefault(); submitCreateClub(); }
   if (e.target.id === 'enterAdminForm') { e.preventDefault(); submitAdminLogin(); }
+  if (e.target.id === 'changeAdminPasswordForm') { e.preventDefault(); submitAdminPasswordChange(e.target); }
 });
 
 function syncEdit() {

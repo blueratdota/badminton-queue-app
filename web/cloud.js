@@ -5,6 +5,9 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
   signOut,
   onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
@@ -352,6 +355,30 @@ window.ClubCloud = {
       throw new Error('This password does not match the club admin.');
     }
     return club;
+  },
+
+  async changeAdminPassword(slug, currentPassword, newPassword) {
+    const clean = slugify(slug);
+    const user = auth.currentUser;
+    if (!isValidSlug(clean) || !user || user.email !== authEmail(clean)) {
+      throw new Error('Sign in as this club’s admin to change its password.');
+    }
+    if (!currentPassword) throw new Error('Enter the current admin password.');
+    if (newPassword.length < 6) throw new Error('Use at least 6 characters for the new password.');
+    if (currentPassword === newPassword) throw new Error('Choose a password different from the current one.');
+
+    const club = await this.getClub(clean);
+    if (club?.adminUid !== user.uid || auth.currentUser !== user) {
+      throw new Error('Sign in as this club’s admin to change its password.');
+    }
+
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+      if (auth.currentUser !== user) throw new Error('Your sign-in changed. Reopen Session Settings and try again.');
+      await updatePassword(user, newPassword);
+    } catch (err) {
+      throw new Error(friendlyAuthError(err, false));
+    }
   },
 
   async signOutAdmin() {
