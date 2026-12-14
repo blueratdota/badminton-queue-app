@@ -35,7 +35,9 @@
   --accent-ink:#00c7f7; --tint:rgba(0,199,247,.18);
   --singles:#ff9f0a; --red:#ff453a; --blue:#0a84ff; --shade:rgba(0,0,0,.55); --shadow:rgba(0,0,0,.5); --glow:rgba(255,159,10,.4);
 }
+*,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
+body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font-family:var(--font)}
@@ -60,7 +62,7 @@ button{font-family:var(--font)}
 
 /* home menu */
 .bar h1.big{font-size:34px;font-weight:700;padding-top:8px}
-.bar .back{flex:none;width:44px;height:44px;padding:0;border:0}
+.bar .back{flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0}
 .home{flex:1;overflow:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:16px}
 .home-sub{margin:0;font-size:17px;font-weight:600;color:var(--label2)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
@@ -244,10 +246,10 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .pop.confirm .mi.danger{color:var(--red)}
 
 /* sheets */
-.shade{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:var(--shade)}
+.shade{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:var(--shade)}
 .shade.full{padding:0}
 .sheet{--card:var(--sheet-card);display:flex;flex-direction:column;width:min(560px,100%);max-height:min(86vh,760px);overflow:hidden;border-radius:16px;background:var(--sheet);box-shadow:0 20px 60px var(--shadow)}
-.sheet.full{width:100%;height:100%;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet.full{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);width:100%;height:100%;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* Phones (iPhone 14 Pro is 393pt): toolbar on its own row with Start Ready Courts full width, sheets rise from the bottom. */
 @media (max-width:560px){
   .bar h1{flex-basis:100%}
@@ -260,8 +262,8 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .cp{font-size:23px}
   .court:not(.preview) .cp{font-size:18px}
 }
-.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 16px}
-.nav h2{margin:0;font-size:17px;font-weight:600;text-align:center}
+.nav{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:8px;padding:12px 16px}
+.nav h2{overflow-wrap:anywhere;margin:0;font-size:17px;font-weight:600;text-align:center}
 .nav .nl{justify-self:start}
 .nav .nr{justify-self:end}
 .navbtn{border:0;background:none;color:var(--accent-ink);padding:4px 2px;font:400 17px var(--font);cursor:pointer}
@@ -274,7 +276,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .field{display:block;width:100%;border:0;background:none;color:var(--label);font:inherit;padding:0;outline:none}
 .field.title{font-size:20px;font-weight:600}
 .row-cell:focus-within:has(.field){box-shadow:inset 0 0 0 2px var(--tint)}
-.row-cell select{border:0;background:none;color:var(--label2);font:inherit;text-align:right;cursor:pointer}
+.row-cell select{min-width:0;max-width:60%;text-overflow:ellipsis;border:0;background:none;color:var(--label2);font:inherit;text-align:right;cursor:pointer}
 .search{width:100%;border:0;border-radius:10px;background:var(--fill);color:var(--label);padding:8px 12px;font:inherit}
 .slider{display:flex;align-items:center;gap:10px}
 .slider input{flex:1;accent-color:var(--accent)}
@@ -304,13 +306,15 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .srow{display:flex;align-items:center;gap:12px}
 .rank{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--label2)}
 .rank.m1{background:#cc8f0d;color:#fff}.rank.m2{background:#949eab;color:#fff}.rank.m3{background:#9e5929;color:#fff}
-.srow>b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stats{display:grid;grid-template-columns:repeat(5,minmax(36px,auto));gap:0 12px;text-align:center}
+.srow>b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(5,48px);gap:0 12px;text-align:center}
 .stat strong{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .stat small{font-size:11px;color:var(--label2)}
 .hrow{display:grid;gap:6px}
 .hhead{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
-.hhead .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hhead .muted{min-width:0;overflow-wrap:anywhere}
+.hhead .muted:last-of-type{flex:none}
+.teams>*{min-width:0;overflow-wrap:anywhere}
 .sess{display:flex;align-items:center;gap:8px}
 .sess .rowbtn{flex:1;min-width:0;display:grid;gap:2px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
 .sess .rowbtn b{font-weight:600}
@@ -326,7 +330,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .courtside .rec{font-size:2.55cqw}
 .stage .arena{position:absolute;inset:0;width:100%;height:100%}
 .podium{position:relative;display:grid;gap:4px;align-items:end}
-.pod{display:grid;justify-items:center;min-width:0;text-align:center;color:#fff9e7;font-family:"Arial Narrow","Roboto Condensed",system-ui,sans-serif}
+.pod{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:0;text-align:center;color:#fff9e7;font-family:"Arial Narrow","Roboto Condensed",system-ui,sans-serif}
 .p1{--m1:#fff0a1;--m2:#ba780b}.p2{--m1:#f6ffff;--m2:#82999c}.p3{--m1:#ffd0a5;--m2:#ad5532}
 .pod img{width:min(88%,104px);height:auto;display:block}
 .p1 img{width:min(94%,137px)}
@@ -336,7 +340,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   box-shadow:0 5px 12px #002d2a55;transform-origin:bottom}
 .p1 .block{min-height:121px}.p2 .block{min-height:100px}
 .block b{max-width:100%;font-size:clamp(15px,3.4vw,24px);line-height:1.12;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pod.shared b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,2.5vw,19px)}
+.pod.shared .block b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,2.5vw,19px)}
 .pod-rank{font-size:16px;line-height:1.1;color:var(--m1)}
 .rec{font-size:clamp(10px,2.6vw,14px);line-height:1.25;font-variant-numeric:tabular-nums}
 .rise .pod{animation:fade .5s both}
@@ -356,8 +360,8 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .side .group{background:var(--bg);border-radius:12px}
 .ccard{border:1px solid var(--sep);padding-block:12px;gap:12px}
 .ccard.live{box-shadow:none;border-color:color-mix(in srgb,var(--red) 45%,var(--sep))}
-.chead{flex-wrap:nowrap;gap:6px;padding-inline:14px}
-.chead h2{font-size:17px;flex:none;white-space:nowrap}
+.chead{flex-wrap:wrap;gap:6px;padding-inline:14px}
+.chead h2{font-size:17px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .chead .sp{display:none}
 .chead .fmtseg,.chead .ro-fmt{margin-left:auto;flex:none}
 .chead .fmtseg{flex:0 0 76px;width:76px}
@@ -444,7 +448,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .cfoot{padding-inline:12px;min-height:38px}
   .cfoot>.btn{min-height:36px;padding:6px 12px;font-size:14px}
   .srow{gap:8px}
-  .stats{grid-template-columns:repeat(5,minmax(26px,auto));gap:0 6px}
+  .stats{grid-template-columns:repeat(5,36px);gap:0 6px}
   .stat small{font-size:10px}
   .stat strong{font-size:15px}
 }
@@ -463,10 +467,10 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .club-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--sep);border-radius:18px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
 @media (hover:hover){.club-card:hover{border-color:var(--accent);transform:translateY(-1px)}}
 .club-card.has-live{border-color:color-mix(in srgb,var(--accent) 45%,var(--sep))}
-.club-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.club-card b{font-size:20px;font-weight:700;overflow-wrap:break-word}
+.club-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.club-card b{min-width:0;font-size:20px;font-weight:700;overflow-wrap:anywhere}
 .club-card small{font-size:14px;color:var(--label2)}
-.club-live-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--tint);color:var(--accent-ink);white-space:nowrap;flex:none}
+.club-live-badge{max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--tint);color:var(--accent-ink);white-space:normal;flex:none}
 .club-idle-badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--fill);color:var(--label2);white-space:nowrap;flex:none}
 .choice-btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:0;border-radius:14px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer}
 .choice-btn.primary{background:linear-gradient(var(--court),var(--court-deep));color:#fff}
@@ -477,7 +481,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .choice-btn b{font-size:18px;font-weight:700}
 .choice-btn small{font-size:13px;color:var(--label2)}
 .qmain.ro{cursor:default}
-.toast-note{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,20px));left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:99px;background:var(--court-deep);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--shadow);white-space:nowrap}
+.toast-note{max-width:calc(100vw - 24px);width:max-content;text-align:center;position:fixed;bottom:max(20px,env(safe-area-inset-bottom,20px));left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:99px;background:var(--court-deep);color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px var(--shadow);overflow-wrap:anywhere}
 
 /* Court Call Ring & Modal Overlay */
 .call-shade{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .18s ease}
@@ -500,6 +504,54 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .call-vs{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--fill);color:var(--label2);font-size:12px;font-weight:800;letter-spacing:.05em}
 .call-foot{display:flex;gap:10px;padding:12px 16px max(14px,env(safe-area-inset-bottom,14px));border-top:1px solid var(--sep);background:var(--card)}
 .call-foot .btn{flex:1;justify-content:center;min-height:46px;font-size:16px;font-weight:700}
+
+/* Scroll long lists without compressing cards, sections or the podium. */
+.home>*,.side>*,.sbody>*{flex-shrink:0}
+.sbody,.home,.side,.nav .seg,.club-card,.lcard,.pickrow b,.choice-btn .tt{min-width:0}
+.club-card,.lmain,.rowbtn,.pickrow b,.btnrow,.sec-f,.choice-btn .tt,.cp .nm{overflow-wrap:anywhere}
+.nav .seg button{padding-inline:10px}
+.nav .seg{justify-self:center}
+.chead:has(.court-status.scheduled) .court-status{order:1;flex-basis:100%;text-align:center}
+.sbody .seg:not(.small) button{min-width:0;white-space:normal}
+@media(max-width:720px){
+  .bar:has(h1.big) .role-bar{flex-basis:100%;justify-content:center;gap:6px}
+  .tools .glass#playerTools{flex:1;justify-content:space-around}
+  .bar h1.big{padding-top:0;font-size:22px}
+  .sbody{padding-inline:12px}
+  .row-cell{padding-inline:12px}
+  .pickrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px}
+  .pickrow .sp{display:none}
+  .pickrow .ic,.pickrow b{grid-row:1/3}
+  .pickrow .dots,.pickrow small{grid-column:3;justify-self:center}
+  .nav{padding:10px 12px;gap:5px}
+  .nav .seg button{font-size:14px;padding:7px 8px}
+  .navbtn{font-size:16px}
+  .sbody .seg:not(.small) button{padding-inline:8px;font-size:14px}
+}
+@media(max-width:420px){
+  .srow{padding-inline:9px;gap:6px}
+  .stats{gap:3px;grid-template-columns:repeat(5,34px)}
+  .stats .stat{display:flex;flex-direction:column;align-items:center}
+  .split>.seg.small{flex-basis:112px}
+  .split{gap:8px}
+  .nav .seg button{padding-inline:6px;font-size:13px}
+  .role-bar .btn.small-btn{padding-inline:8px}
+}
+@media(max-width:360px){
+  .nav:has(.seg){grid-template-columns:auto minmax(0,1fr) auto;padding-inline:8px}
+  .hhead{gap:5px}
+  .hhead .sp{display:none}
+  .hhead .muted:last-of-type{margin-left:auto}
+  .nav .seg button{font-size:12px;padding-inline:4px}
+  .srow{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}
+  .srow .stats{grid-column:2;grid-template-columns:repeat(5,1fr)}
+  .bar:has(h1.big) .role-pill{flex-basis:100%;justify-content:center}
+  .chead{gap:4px;padding-inline:8px}
+  .chead h2{font-size:16px}
+  .court-status{padding-inline:5px}
+  .row-cell.split:has(select){flex-direction:column;align-items:stretch}
+  .row-cell.split select{max-width:100%;text-align:left}
+}
 </style>
 
 <div class="app">
@@ -534,7 +586,8 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 <div id="callOverlay"></div>
 <div id="toast"></div>
 
-<script type="module" src="/cloud.js"></script>
+<!-- Change the module version when the page requires a new ClubCloud API. -->
+<script type="module" src="/cloud.js?v=2"></script>
 <script>
 // ---------- constants & helpers ----------
 const NEED = { singles: 2, doubles: 4 };
@@ -2349,7 +2402,7 @@ function courtCard(c) {
        ${ro ? '' : `${shuffleOptions(c) > 1 ? `<button class="btn tinted icon-only" data-act="shuffle" data-id="${c.id}" title="${singles ? 'Shuffle Opponent' : 'Shuffle Teams'}" aria-label="${singles ? 'Try another opponent' : 'Try other fair teams'} on ${esc(c.name)}">${ic('shuffle')}</button>` : ''}
        <button class="btn prominent" data-act="fill" data-id="${c.id}" ${next && S.ended == null ? '' : 'disabled'}>Start ${cap(format)}</button>`}`;
   return `<article class="ccard ${m ? 'live' : ''}" aria-label="${esc(c.name)}${m ? ', game in progress' : ''}">
-    <div class="chead"><h2>${esc(c.name)}</h2><span class="court-status ${m ? 'playing' : next ? 'ready' : 'waiting'}">${m ? 'Playing' : S.ended != null ? 'Ended' : next?.scheduled ? 'Scheduled · Locked' : next ? 'Ready' : 'Waiting'}</span><span class="sp"></span>
+    <div class="chead"><h2>${esc(c.name)}</h2><span class="court-status ${m ? 'playing' : next?.scheduled ? 'ready scheduled' : next ? 'ready' : 'waiting'}">${m ? 'Playing' : S.ended != null ? 'Ended' : next?.scheduled ? 'Scheduled · Locked' : next ? 'Ready' : 'Waiting'}</span><span class="sp"></span>
       ${t || ro ? `<span class="muted strong small ro-fmt">${cap(format)}</span>` : `<div class="seg small fmtseg" role="group" aria-label="${esc(c.name)} format">${['singles', 'doubles'].map(f =>
         `<button aria-pressed="${c.format === f}" data-act="format" data-f="${f}" data-id="${c.id}" ${m || scheduledOnCourt(c.id) ? 'disabled' : ''} aria-label="${cap(f)}" title="${cap(f)}">${ic(f === 'singles' ? 'person' : 'people')}</button>`).join('')}</div>`}
       ${ro ? '' : `<button class="iconbtn" data-act="menu" data-menu="court" data-id="${c.id}" aria-label="${esc(c.name)} options" title="Court options">${ic('more')}</button>`}
@@ -3243,6 +3296,12 @@ async function submitCreateClub() {
 async function submitAdminPasswordChange(form) {
   const m = ui.modal;
   if (m?.type !== 'changeAdminPassword' || m.busy || !isClubAdmin()) return;
+  const cloud = window.ClubCloud;
+  if (typeof cloud.changeAdminPassword !== 'function') {
+    m.error = 'This tab loaded an older version. Refresh the page, then reopen Change Admin Password.';
+    renderModal();
+    return;
+  }
   const { currentPassword, newPassword, confirmation } = Object.fromEntries(new FormData(form));
   if (newPassword !== confirmation) {
     const field = form.elements.namedItem('confirmation');
@@ -3257,7 +3316,7 @@ async function submitAdminPasswordChange(form) {
   m.error = '';
   renderModal();
   try {
-    await window.ClubCloud.changeAdminPassword(club.slug, currentPassword, newPassword);
+    await cloud.changeAdminPassword(club.slug, currentPassword, newPassword);
     if (ui.modal === m) {
       m.busy = false;
       closeModal();

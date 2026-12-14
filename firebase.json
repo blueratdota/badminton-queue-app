@@ -18,6 +18,17 @@
       "**/node_modules/**",
       "README.md"
     ],
+    "headers": [
+      {
+        "source": "/cloud.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
     "rewrites": [
       {
         "source": "**",
