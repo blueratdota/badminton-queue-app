@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Shuttle Queue</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#007394">
+<meta name="theme-color" content="#f2f3ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shuttle Queue">
 <link rel="icon" type="image/png" href="/logo.png">
@@ -9,31 +9,31 @@
 <style>
 /* Layout: the iPad app's split view. Courts grid on the left, a 320px inset-grouped queue column on the right; stacks below 820px. */
 :root{
-  --bg:#edf2f7; --card:#ffffff; --sheet:#f2f2f7; --sheet-card:#ffffff; --pop:#ffffff;
-  --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.18);
+  --bg:#f2f3ef; --card:#ffffff; --sheet:#f2f3ef; --sheet-card:#ffffff; --pop:#ffffff;
+  --label:#202620; --label2:#555e56; --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.18);
   --fill:rgba(118,118,128,.12); --seg-on:#ffffff; --glass:rgba(255,255,255,.85); --edge:rgba(0,0,0,.06);
-  --court-live:#803338; --court:#007394; --court-deep:#102e47; --accent:#007394; --accent-ink:#007394; --tint:rgba(0,115,148,.14); --on-court:#ffffff;
-  --singles:#d27a00; --red:#ff3b30; --blue:#007aff; --shade:rgba(0,0,0,.28); --shadow:rgba(0,0,0,.14); --glow:rgba(255,149,0,.45);
+  --court-live:#713940; --court:#176d62; --court-deep:#18443d; --accent:#176d62; --accent-ink:#176d62; --tint:rgba(23,109,98,.12); --on-court:#ffffff;
+  --singles:#925600; --red:#b92d2b; --blue:#007aff; --shade:rgba(0,0,0,.28); --shadow:rgba(0,0,0,.14); --glow:rgba(255,149,0,.45);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#07534d; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
-    --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
-    --fill:rgba(118,118,128,.24); --seg-on:#636366; --glass:rgba(44,44,46,.85); --edge:rgba(255,255,255,.08);
-    --accent-ink:#00c7f7; --tint:rgba(0,199,247,.18);
-    --singles:#ff9f0a; --red:#ff453a; --blue:#0a84ff; --shade:rgba(0,0,0,.55); --shadow:rgba(0,0,0,.5); --glow:rgba(255,159,10,.4);
+    --bg:#141715; --card:#1e221f; --sheet:#1e221f; --sheet-card:#282d29; --pop:#282d29;
+    --label:#ffffff; --label2:#b9c2ba; --label3:#8c978e; --sep:#3b443e;
+    --fill:#333a35; --seg-on:#414a43; --glass:rgba(40,45,41,.92); --edge:rgba(255,255,255,.08);
+    --accent-ink:#85d9c7; --tint:rgba(133,217,199,.14);
+    --singles:#f2c078; --red:#ff8983; --blue:#176d62; --shade:rgba(0,0,0,.55); --shadow:rgba(0,0,0,.5); --glow:rgba(255,159,10,.4);
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#07534d; --card:#142334; --sheet:#142334; --sheet-card:#203449; --pop:#203449;
-  --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
-  --fill:rgba(118,118,128,.24); --seg-on:#636366; --glass:rgba(44,44,46,.85); --edge:rgba(255,255,255,.08);
-  --accent-ink:#00c7f7; --tint:rgba(0,199,247,.18);
-  --singles:#ff9f0a; --red:#ff453a; --blue:#0a84ff; --shade:rgba(0,0,0,.55); --shadow:rgba(0,0,0,.5); --glow:rgba(255,159,10,.4);
+  --bg:#141715; --card:#1e221f; --sheet:#1e221f; --sheet-card:#282d29; --pop:#282d29;
+  --label:#ffffff; --label2:#b9c2ba; --label3:#8c978e; --sep:#3b443e;
+  --fill:#333a35; --seg-on:#414a43; --glass:rgba(40,45,41,.92); --edge:rgba(255,255,255,.08);
+  --accent-ink:#85d9c7; --tint:rgba(133,217,199,.14);
+  --singles:#f2c078; --red:#ff8983; --blue:#176d62; --shade:rgba(0,0,0,.55); --shadow:rgba(0,0,0,.5); --glow:rgba(255,159,10,.4);
 }
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
@@ -41,7 +41,7 @@ body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font-family:var(--font)}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 .ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sp{flex:1}
 .muted{color:var(--label2)}
@@ -3869,7 +3869,14 @@ function saveEdit() {
 }
 
 function theme() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; } }
-function applyTheme(v) { if (v === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; }
+const systemThemeQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(v) {
+  if (v === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = v;
+  const dark = v === 'dark' || (v === 'system' && systemThemeQuery?.matches);
+  document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141715' : '#f2f3ef');
+}
+systemThemeQuery?.addEventListener('change', () => applyTheme(theme()));
 function setTheme(v) { try { localStorage.setItem(THEME_KEY, v); } catch {} applyTheme(v); }
 applyTheme(theme());
 setInterval(render, 30000);
