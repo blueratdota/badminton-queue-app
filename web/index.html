@@ -4,8 +4,8 @@
 <meta name="theme-color" content="#f2f3ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shuttle Queue">
-<link rel="icon" type="image/png" href="/logo.png">
-<link rel="apple-touch-icon" href="/app-icon.png">
+<link rel="icon" type="image/png" href="/app-icon.png?v=2">
+<link rel="apple-touch-icon" href="/app-icon.png?v=2">
 <style>
 /* Layout: the iPad app's split view. Courts grid on the left, a 320px inset-grouped queue column on the right; stacks below 820px. */
 :root{
@@ -2267,7 +2267,7 @@ function clubsView() {
   } else {
     body = `<p class="home-sub">No active clubs yet. Create your club below to get started.</p>`;
   }
-  return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
+  return `<img src="${ASSET}logo.png?v=2" alt="Shuttle Queue" class="brand-logo">
     <h2 class="home-h" style="margin-top:0">Active Clubs</h2>
     <p class="home-sub" style="margin-top:-8px">Select a club to watch live as a Player or manage as an Admin.</p>
     ${body}
@@ -2352,7 +2352,7 @@ function homeView() {
     <button class="iconbtn danger" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button>`}</div>`;
   const loadingNote = activeClub && !sessionsLoaded ? '<p class="home-sub">Loading live sessions…</p>' : '';
   const pastRange = ended.length > PAST_PAGE_SIZE ? `${pageStart + 1}–${pageStart + endedPage.length} of ${ended.length}` : `${ended.length}`;
-  return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
+  return `<img src="${ASSET}logo.png?v=2" alt="Shuttle Queue" class="brand-logo">
     <div class="tiles">
       ${ro ? '' : tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
       ${isClubAdmin() ? tile('Session Settings', 'Matching defaults, sessions and club admin access', 'gear', 'data-act="open" data-modal="clubSessionSettings"', 't-teal') : ''}
