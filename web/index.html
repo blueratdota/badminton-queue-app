@@ -90,10 +90,6 @@ button{font-family:var(--font)}
 .gap-seg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--fill)}
 .gap-seg button{min-width:34px;border:0;border-radius:7px;padding:5px 8px;min-height:30px;background:none;color:var(--label);font:500 13px var(--font);cursor:pointer;white-space:nowrap}
 .gap-seg button[aria-pressed="true"]{background:var(--seg-on);box-shadow:0 1px 2px var(--shadow)}
-.home-setting{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--card)}
-.home-setting-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.home-setting-top b{font-size:15px;font-weight:600}
-.home-setting small{font-size:12px;color:var(--label2);line-height:1.35}
 .lcard{position:relative;border-radius:18px;background:linear-gradient(var(--court),var(--court-deep));color:#fff}
 .lmain{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:120px;padding:20px 56px 20px 20px;border:0;background:none;color:inherit;font:15px var(--font);text-align:left;cursor:pointer}
 .lmain b{font-size:24px;font-weight:700}
@@ -2351,20 +2347,14 @@ function homeView() {
     ${ro ? '' : `<button class="iconbtn" data-act="reopen" data-id="${x.id}" aria-label="Reopen ${esc(title(x))}" title="Reopen session">${ic('undo')}</button>
     <button class="iconbtn danger" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button>`}</div>`;
   const loadingNote = activeClub && !sessionsLoaded ? '<p class="home-sub">Loading live sessions…</p>' : '';
-  const defGap = clubDefaultLevelGap();
-  const clubGapCard = ro ? '' : `<div class="home-setting">
-    <div class="home-setting-top"><b>Max levels apart</b>${levelGapSeg('clubLevelGap', defGap, 'Club default max levels apart')}</div>
-    <small>Club default for new sessions (${defGap >= 6 ? 'any level apart with balanced teams' : `up to ${plural(defGap, 'level')} apart`}). You can also adjust any live session in Session Settings.</small>
-  </div>`;
   const pastRange = ended.length > PAST_PAGE_SIZE ? `${pageStart + 1}–${pageStart + endedPage.length} of ${ended.length}` : `${ended.length}`;
   return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
     <div class="tiles">
       ${ro ? '' : tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
-      ${isClubAdmin() ? tile('Session Settings', 'Manage sessions and club admin access', 'gear', 'data-act="open" data-modal="clubSessionSettings"', 't-teal') : ''}
+      ${isClubAdmin() ? tile('Session Settings', 'Matching defaults, sessions and club admin access', 'gear', 'data-act="open" data-modal="clubSessionSettings"', 't-teal') : ''}
       ${tile('All Players', (reg => `${plural(reg.length, 'player')} across all sessions${!ro && reg.some(r => r.check) ? ` · ${plural(reg.filter(r => r.check).length, 'level check')}` : ''}`)(registry()), 'users', 'data-act="open" data-modal="allPlayers"', 't-teal')}
-      ${tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
+      ${isClubAdmin() ? '' : tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
     </div>
-    ${clubGapCard}
     <h2 class="home-h">Live Sessions</h2>
     ${loadingNote || (live.length ? `<div class="tiles">${live.map(card).join('')}</div>` : `<p class="home-sub">${ro ? 'No live sessions right now. Check back when club night starts.' : 'No live sessions. Create one to start.'}</p>`)}
     ${ended.length ? `<div class="home-head"><h2 class="home-h">Past Sessions</h2><span class="home-meta">${pastRange}</span></div><div class="group">${endedPage.map(row).join('')}${pagerBar('pastPage', pastPage, totalPages)}</div>` : ''}`;
@@ -3012,7 +3002,8 @@ function renderModal() {
     const live = sessionButtons(liveList), pastSessions = sessionButtons(endedSlice);
     const create = '<button class="row-cell btnrow accent" data-act="open" data-modal="newSession">Create New Session</button>';
     const defGap = clubDefaultLevelGap();
-    const clubMatching = section('Club Matching', `<div class="row-cell split"><span>Max levels apart</span>${levelGapSeg('clubLevelGap', defGap, 'Club default max levels apart')}</div>`,
+    const clubMatching = section('Club Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How the App Works</button>`
+      + `<div class="row-cell split"><span>Max levels apart</span>${levelGapSeg('clubLevelGap', defGap, 'Club default max levels apart')}</div>`,
       `Default for new sessions (${defGap >= 6 ? 'any level apart with balanced teams' : `up to ${plural(defGap, 'level')} apart`}).`);
     const pastHead = endedList.length > PAST_PAGE_SIZE ? `Past Sessions · ${mStart + 1}–${mStart + endedSlice.length} of ${endedList.length}` : 'Past Sessions';
     html = sheet('Session Settings',
