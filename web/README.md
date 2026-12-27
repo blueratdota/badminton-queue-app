@@ -2,7 +2,7 @@
 
 `index.html` is the standalone Shuttle Queue web application, paired with `cloud.js` for real-time multi-club Firebase sync. The dashboard adapts to phones with Courts / Queue tabs, keeps the queue beside courts on tablets, and expands the court grid on laptops and desktops. Playing courts animate a rallying shuttlecock with independent paths and speeds; Reduce Motion hides it.
 
-Open it via Firebase Hosting (`https://hampashers.web.app`) or a local HTTP server. In **Local Offline Mode**, sessions are saved in browser `localStorage`.
+Open it via Firebase Hosting (`https://shuttle-queue.web.app`) or a local HTTP server. In **Local Offline Mode**, sessions are saved in browser `localStorage`.
 
 Keep `cloud.js`, `manifest.json`, `logo.png`, `app-icon.png`, and `courtside-podium.webp` alongside `index.html` when copying or hosting the web app.
 

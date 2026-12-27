@@ -2837,7 +2837,7 @@ function renderModal() {
     html = sheet('Create a Club', `<form id="createClubForm" class="sec">
       ${section('Club', `<div class="row-cell"><input class="field title" id="ccName" placeholder="Club name (e.g. Hampashers)" maxlength="80" autocomplete="organization" value="${esc(m.name)}" aria-label="Club name"></div>
         <div class="row-cell"><input class="field" id="ccSlug" placeholder="club-url-name" maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(m.slugEdited ? m.slug : slug)}" aria-label="Club URL slug"></div>`,
-        `Shareable URL: <b>hampashers.web.app/club/${esc(slug || 'your-club')}</b>`)}
+        `Shareable URL: <b>shuttle-queue.web.app/club/${esc(slug || 'your-club')}</b>`)}
       ${section('Admin Password', `<div class="row-cell"><input class="field" id="ccPass" type="password" placeholder="Admin password (min 6 characters)" autocomplete="new-password" value="${esc(m.password)}" aria-label="Admin password"></div>
         <div class="row-cell"><input class="field" id="ccConfirm" type="password" placeholder="Confirm admin password" autocomplete="new-password" value="${esc(m.confirm)}" aria-label="Confirm admin password"></div>`,
         'Anyone can view your club live as a Player. Only people with this password can enter as Admin.')}

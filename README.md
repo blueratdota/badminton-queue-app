@@ -2,11 +2,11 @@
 
 Run a badminton club night without juggling a paper queue. Shuttle Queue is a web app backed by Firebase that manages courts, fair player turns, balanced matches, discrete player levels, standings, tournaments, and real-time multi-club syncing.
 
-[Open the web app](https://hampashers.web.app) · [Full playing rules](RULES.md) · [MIT license](LICENSE)
+[Open the web app](https://shuttle-queue.web.app) · [Full playing rules](RULES.md) · [MIT license](LICENSE)
 
 ## Features
 
-- **Multi-club live directory (Web + Firebase):** browse active clubs at [hampashers.web.app](https://hampashers.web.app), create a club with just a club name and admin password, and enter any club as:
+- **Multi-club live directory (Web + Firebase):** browse active clubs at [shuttle-queue.web.app](https://shuttle-queue.web.app), create a club with just a club name and admin password, and enter any club as:
   - **Player (View Only):** watch live courts, projected Up Next, queue order, standings/podium, and match history in real time with zero mutating controls.
   - **Admin:** unlock full control of courts, players, and sessions with the club's admin password, plus one-tap **Share Link** (`/club/<slug>?role=player`), **Player View** preview, and **Change Admin Password**.
 - **Multiple courts:** run singles and doubles together, start ready courts, and see each court's next game (plus projected upcoming games for busy courts) without booking a player twice.
@@ -29,7 +29,7 @@ See [RULES.md](RULES.md) for the complete specification and tunable values.
 
 ## Use the app
 
-Open **[hampashers.web.app](https://hampashers.web.app)** on any phone, tablet, or computer:
+Open **[shuttle-queue.web.app](https://shuttle-queue.web.app)** on any phone, tablet, or computer:
 
 1. Select an active club from the directory (or tap **Create a Club** to register your own club with a club name and admin password).
 2. Choose **Enter as Player** for a live read-only view, or **Enter as Admin** with your club's admin password to run sessions.
@@ -51,7 +51,7 @@ The multi-club backend runs on Firebase (Spark free tier):
 - **Firebase Auth:** Email/Password provider (used under the hood with club-scoped identities so organisers only ever enter a Club Name + Admin Password).
 - **Cloud Firestore:** `/clubs/{clubId}` and `/clubs/{clubId}/sessions/{sessionId}`, strictly validated by [firestore.rules](firestore.rules) (public read-only for players; authenticated club-admin-only writes with field whitelists and immutable ownership).
 - **Firebase Hosting:** serves `web/` with SPA routing (`/club/<slug>` → `/index.html`).
-- **Auto-deploy from GitHub:** pushing changes in `web/` to `main` automatically runs `web-check.js` and deploys to https://hampashers.web.app via [.github/workflows/firebase-hosting-merge.yml](.github/workflows/firebase-hosting-merge.yml) (using the `FIREBASE_SERVICE_ACCOUNT_HAMPASHERS` GitHub Actions secret). Pull requests get automatic preview URLs via [.github/workflows/firebase-hosting-pull-request.yml](.github/workflows/firebase-hosting-pull-request.yml).
+- **Auto-deploy from GitHub:** pushing changes in `web/` to `main` automatically runs `web-check.js` and deploys to https://shuttle-queue.web.app via [.github/workflows/firebase-hosting-merge.yml](.github/workflows/firebase-hosting-merge.yml) (using the `FIREBASE_SERVICE_ACCOUNT_HAMPASHERS` GitHub Actions secret). Pull requests get automatic preview URLs via [.github/workflows/firebase-hosting-pull-request.yml](.github/workflows/firebase-hosting-pull-request.yml).
 
 Deploy updates manually with the Firebase CLI:
 
