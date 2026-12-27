@@ -33,7 +33,7 @@ Open **[hampashers.web.app](https://hampashers.web.app)** on any phone, tablet, 
 
 1. Select an active club from the directory (or tap **Create a Club** to register your own club with a club name and admin password).
 2. Choose **Enter as Player** for a live read-only view, or **Enter as Admin** with your club's admin password to run sessions.
-3. Need offline browser-only play? Tap **Local Offline Mode** on the Active Clubs screen. **Settings → Export Data / Import Data** also supports manual copy/paste JSON transfer between devices.
+3. Need offline browser-only play? Tap **Local Offline Mode** on the Active Clubs screen.
 
 To run the web app locally:
 
@@ -76,7 +76,6 @@ Run the checks with Node.js:
 ```sh
 node --check web/cloud.js
 node tools/web-check.js web/index.html
-node tools/transfer-check.js web/index.html
 
 # Simulation using an exported session file outside version control
 node tools/web-sim.js web/index.html /path/to/sessions.json --courts 3 --minutes 180 --runs 30

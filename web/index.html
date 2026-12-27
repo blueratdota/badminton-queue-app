@@ -51,9 +51,9 @@ button{font-family:var(--font)}
 
 /* top bar */
 .app{height:100%;display:flex;flex-direction:column}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 14px}
 .bar h1{flex:1 0 auto;margin:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .glass{display:flex;gap:2px;padding:4px 6px;border-radius:99px;background:var(--glass);box-shadow:0 1px 4px var(--shadow),inset 0 0 0 1px var(--edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .tb{width:44px;height:36px;border:0;border-radius:99px;background:none;color:var(--label);display:grid;place-items:center;cursor:pointer}
 .tb .ic{width:22px;height:22px}
@@ -61,12 +61,13 @@ button{font-family:var(--font)}
 .tb:disabled{color:var(--label3);cursor:default}
 
 /* home menu */
-.bar h1.big{font-size:34px;font-weight:700;padding-top:8px}
-.bar .back{flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0}
-.home{flex:1;overflow:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:16px}
-.home-sub{margin:0;font-size:17px;font-weight:600;color:var(--label2)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
-.tile{display:flex;align-items:center;gap:16px;min-height:96px;padding:18px;border:0;border-radius:18px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer}
+.bar h1.big{font-size:22px;font-weight:700;padding-top:0;line-height:1.2}
+.bar .back{flex:none;align-items:center;justify-content:center;width:34px;height:34px;min-height:34px;padding:0;border:0}
+.bar .back .ic{width:19px;height:19px}
+.home{flex:1;overflow:auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.home-sub{margin:0;font-size:16px;font-weight:600;color:var(--label2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.tile{display:flex;align-items:center;gap:16px;min-height:92px;padding:16px;border:0;border-radius:18px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer}
 .tile:disabled{opacity:.45;cursor:default}
 @media (hover:hover){.tile:hover:not(:disabled){filter:brightness(.97)}}
 .tile .ti{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
@@ -75,11 +76,24 @@ button{font-family:var(--font)}
 .tile b{font-size:20px;font-weight:600}
 .tile small{font-size:15px;color:var(--label2)}
 .tile .tc{flex:none;width:18px;height:18px;color:var(--label3)}
-.tile.hero{--c:#fff;min-height:120px;padding:24px;background:linear-gradient(var(--court),var(--court-deep));color:#fff}
-.tile.hero .ti{width:64px;height:64px;background:rgba(255,255,255,.2)}
-.tile.hero b{font-size:28px;font-weight:700}
+.tile.hero{--c:#fff;min-height:112px;padding:22px;background:linear-gradient(var(--court),var(--court-deep));color:#fff}
+.tile.hero .ti{width:60px;height:60px;background:rgba(255,255,255,.2)}
+.tile.hero b{font-size:26px;font-weight:700}
 .tile.hero small,.tile.hero .tc{color:rgba(255,255,255,.85)}
-.home-h{margin:8px 0 0;font-size:22px;font-weight:700}
+.home-h{margin:6px 0 0;font-size:21px;font-weight:700}
+.home-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 0 0}
+.home-head .home-h{margin:0}
+.home-meta{font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.pager .btn{min-height:32px;padding:4px 12px;font-size:13px}
+.pager-info{font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums}
+.gap-seg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--fill)}
+.gap-seg button{min-width:34px;border:0;border-radius:7px;padding:5px 8px;min-height:30px;background:none;color:var(--label);font:500 13px var(--font);cursor:pointer;white-space:nowrap}
+.gap-seg button[aria-pressed="true"]{background:var(--seg-on);box-shadow:0 1px 2px var(--shadow)}
+.home-setting{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--card)}
+.home-setting-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.home-setting-top b{font-size:15px;font-weight:600}
+.home-setting small{font-size:12px;color:var(--label2);line-height:1.35}
 .lcard{position:relative;border-radius:18px;background:linear-gradient(var(--court),var(--court-deep));color:#fff}
 .lmain{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:120px;padding:20px 56px 20px 20px;border:0;background:none;color:inherit;font:15px var(--font);text-align:left;cursor:pointer}
 .lmain b{font-size:24px;font-weight:700}
@@ -348,10 +362,10 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rise .pod{animation:none}}
 
-/* Courtside dashboard: tuned for desktop, iPad mini (portrait & landscape), and mobile phones. */
-.bar{background:var(--card);border-bottom:1px solid var(--sep);padding:12px 16px;gap:8px 12px}
-.bar h1{min-width:0;flex:1 1 140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px}
-.bar h1.big{white-space:normal;overflow-wrap:break-word}
+/* Courtside dashboard: tuned for desktop, tablet, and mobile phones. */
+.bar{background:var(--card);border-bottom:1px solid var(--sep);padding:7px 14px;gap:6px 10px}
+.bar h1{min-width:0;flex:1 1 120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
+.bar h1.big{white-space:normal;overflow-wrap:break-word;font-size:21px}
 .glass{border-radius:12px;box-shadow:none;background:var(--fill)}
 .tb,.btn,.iconbtn{min-height:40px}.iconbtn{min-width:40px}.btn{border-radius:10px}
 .main{grid-template-columns:minmax(0,1fr) 300px}
@@ -388,7 +402,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .away-dots .dots{padding-inline:0;padding-right:16px;height:12px}
 .away-dots .dots i{width:6px;height:6px}
 .away-btn{flex:none;min-height:36px;padding:6px 14px;font-size:14px}
-.brand-logo{display:block;width:100%;height:165px;object-fit:contain;margin-bottom:20px}
+.brand-logo{display:block;width:100%;height:112px;object-fit:contain;margin-bottom:8px}
 .dashboard-tabs{display:none;margin:10px 12px 2px}.dashboard-tabs button{min-height:40px;font-size:15px}
 
 /* iPad mini portrait (721px - 959px): balanced split view */
@@ -396,19 +410,20 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .main{grid-template-columns:minmax(0,1fr) 264px;min-height:0}
   .courts{padding:14px;gap:12px;grid-template-columns:minmax(0,1fr)}
   .side{padding:12px 10px 24px}
-  .bar{padding:10px 14px}
-  .brand-logo{height:135px;margin-bottom:16px}
+  .bar{padding:7px 12px}
+  .brand-logo{height:96px;margin-bottom:6px}
 }
 @media(min-width:960px){.main{min-height:0}}
 
 /* Mobile phones (<= 720px): single-column Courts / Queue tabs & compact touch UI */
 @media(max-width:720px){
   html,body,.app{height:auto;min-height:100%}
-  .bar{padding:10px 12px;gap:8px}
-  .bar .back{width:38px;height:38px;min-height:38px}
-  .bar h1{flex:1 1 120px;font-size:19px}
-  .bar h1.big{font-size:26px;padding-top:2px}
-  .role-bar{gap:6px}
+  .bar{padding:6px 10px;gap:5px 8px}
+  .bar .back{width:30px;height:30px;min-height:30px}
+  .bar .back .ic{width:17px;height:17px}
+  .bar h1{flex:1 1 110px;font-size:16px}
+  .bar h1.big{font-size:18px;padding-top:0}
+  .role-bar{gap:5px}
   .tools{width:100%;flex-wrap:nowrap;gap:8px}
   .tools .glass{flex:0 0 auto;padding:2px 4px}
   .tools .tb{width:40px;height:36px;min-height:36px}
@@ -421,7 +436,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .side .group{background:var(--card)}
   .main[data-tab="courts"] .side,.main[data-tab="queue"] .courts{display:none}
   .home{padding:8px 12px 28px;gap:12px}
-  .brand-logo{height:108px;margin-bottom:8px}
+  .brand-logo{height:76px;margin-bottom:2px}
   .tiles{gap:10px;grid-template-columns:minmax(0,1fr)}
   .tile{min-height:76px;padding:14px;gap:12px;border-radius:15px}
   .tile .ti{width:44px;height:44px}.tile .ti .ic{width:22px;height:22px}
@@ -434,6 +449,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .club-card{padding:15px;border-radius:15px}
   .club-card b{font-size:18px}
   .home-h{font-size:19px;margin-top:4px}
+  .home-head{margin-top:4px}
   .field,.search,.row-cell select,textarea{font-size:16px}
   .shade:not(.full){padding:0;place-items:end stretch}
   .sheet:not(.full){width:100%;max-height:90dvh;border-radius:18px 18px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
@@ -455,15 +471,15 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 @media(max-width:360px){.tools{flex-wrap:wrap}.tools .btn.big{flex-basis:100%}}
 
 /* Multi-club directory & role badges */
-.role-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
-.role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--fill);color:var(--label2);white-space:nowrap}
+.role-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-left:auto}
+.role-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--fill);color:var(--label2);white-space:nowrap}
 .role-pill.player{background:var(--tint);color:var(--accent-ink)}
 .role-pill.admin{background:color-mix(in srgb,#34c759 16%,transparent);color:#248a3d}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .role-pill.admin{color:#30d158}}
 :root[data-theme="dark"] .role-pill.admin{color:#30d158}
-.live-dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:none;animation:pulse 2s infinite}
+.live-dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;flex:none;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.btn.small-btn{min-height:34px;padding:5px 11px;font-size:13px;border-radius:99px}
+.btn.small-btn{min-height:28px;padding:3px 9px;font-size:12px;border-radius:99px}
 .club-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--sep);border-radius:18px;background:var(--card);color:var(--label);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
 @media (hover:hover){.club-card:hover{border-color:var(--accent);transform:translateY(-1px)}}
 .club-card.has-live{border-color:color-mix(in srgb,var(--accent) 45%,var(--sep))}
@@ -514,9 +530,9 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .chead:has(.court-status.scheduled) .court-status{order:1;flex-basis:100%;text-align:center}
 .sbody .seg:not(.small) button{min-width:0;white-space:normal}
 @media(max-width:720px){
-  .bar:has(h1.big) .role-bar{flex-basis:100%;justify-content:center;gap:6px}
+  .bar:has(h1.big) .role-bar{flex-basis:100%;justify-content:center;gap:5px}
   .tools .glass#playerTools{flex:1;justify-content:space-around}
-  .bar h1.big{padding-top:0;font-size:22px}
+  .bar h1.big{padding-top:0;font-size:18px}
   .sbody{padding-inline:12px}
   .row-cell{padding-inline:12px}
   .pickrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px}
@@ -536,6 +552,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
   .split{gap:8px}
   .nav .seg button{padding-inline:6px;font-size:13px}
   .role-bar .btn.small-btn{padding-inline:8px}
+  .gap-seg button{min-width:30px;padding:5px 6px;font-size:12px}
 }
 @media(max-width:360px){
   .nav:has(.seg){grid-template-columns:auto minmax(0,1fr) auto;padding-inline:8px}
@@ -587,7 +604,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 <div id="toast"></div>
 
 <!-- Change the module version when the page requires a new ClubCloud API. -->
-<script type="module" src="/cloud.js?v=2"></script>
+<script type="module" src="/cloud.js?v=3"></script>
 <script>
 // ---------- constants & helpers ----------
 const NEED = { singles: 2, doubles: 4 };
@@ -601,10 +618,19 @@ const RANGE = 1.0;   // singles opponents within 1 level count as fair
 const FAIR = 0.75;   // doubles teams' averages within 0.75 of a level count as fair
 const SIMILAR = 1.0; // doubles "similar skill": all four within 1 level
 const WIDER = 1.6;   // 2 levels: tried when every similar group would repeat recent partners or opponents, or call someone straight back
-const MAX_SPREAD = 1.6; // ponytail: Auto never builds a game more than 2 levels wide (doubles or singles); the court waits instead
-// "3 levels to avoid repeats" (S.wide): a doubles game may be 3 levels wide, with exactly even teams, when every game within 2 levels
-// would repeat a foursome or a recent partnership (or none can be made). ponytail: one retry of the whole pick, not a search stage.
+const MAX_SPREAD = 1.6; // default Auto cap: 2 levels wide (adjustable per club/session via maxLevelGap)
+// "+1 level to avoid repeats" (S.wide): a doubles game may stretch one level past maxLevelGap, with exactly even teams,
+// when every game within maxLevelGap would repeat a foursome or a recent partnership (or none can be made). ponytail: one retry of the whole pick, not a search stage.
 const WIDE_SPREAD = 2.4;
+const LEVEL_GAP_OPTIONS = [1, 2, 3, 4, 6]; // 6 covers all 7 discrete levels ("Any")
+const DEFAULT_GAP_KEY = 'shuttle-queue-default-gap';
+const normalizeLevelGap = v => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 6 ? n : null; };
+const maxLevelGap = (x = S) => normalizeLevelGap(x?.maxLevelGap) ?? 2;
+const maxSpread = (x = S) => +(maxLevelGap(x) * 0.8).toFixed(2);
+const wideSpread = (x = S) => +(Math.min(6, maxLevelGap(x) + 1) * 0.8).toFixed(2);
+const gapOptionLabel = g => g >= 6 ? 'Any' : String(g);
+let localDefaultLevelGap = (() => { try { return normalizeLevelGap(localStorage.getItem(DEFAULT_GAP_KEY)) ?? 2; } catch { return 2; } })();
+const clubDefaultLevelGap = () => activeClub ? (normalizeLevelGap(activeClub.defaultMaxLevelGap) ?? 2) : localDefaultLevelGap;
 let wideOn = false; // scoped to the wide retry of one automatic pick, like lockCtx
 const evenTeams = sk => { const t=[...sk].sort((a,b)=>b-a); return Math.min(Math.abs(t[0]+t[3]-t[1]-t[2]),Math.abs(t[0]+t[2]-t[1]-t[3]),Math.abs(t[0]+t[1]-t[2]-t[3]))<1e-9; };
 // Win streak: a player on STREAK+ wins in a row can also be matched one level up, while still matching at their own level. Each
@@ -641,7 +667,7 @@ function resolvedLevels(ids) {
   const old = hotCtx; hotCtx = hotPlayers();
   try { return resolveUp(four).map(p => p.skill); } finally { hotCtx = old; }
 }
-const levelsAllowed = (sk, on=wideOn) => { const r=Math.max(...sk)-Math.min(...sk); return r<=MAX_SPREAD+1e-9 || on&&sk.length===4&&r<=WIDE_SPREAD+1e-9&&evenTeams(sk); };
+const levelsAllowed = (sk, on=wideOn) => { const r=Math.max(...sk)-Math.min(...sk), cap=maxSpread(); return r<=cap+1e-9 || on&&sk.length===4&&maxLevelGap()<6&&r<=wideSpread()+1e-9&&evenTeams(sk); };
 const REPEAT_LIMIT = 1; // ponytail: any partnership repeated from the last 3 games, even after the best balanced shuffle
 // Nobody should wait longer than 30 minutes. Anyone who has waited 20 (a court still has to free up) plays in the next game,
 // which may stretch to OVERDUE_SPREAD levels with balanced teams at worst. ponytail: 20 chosen by simulation, like the iPad app.
@@ -1018,8 +1044,24 @@ const lastOffCourt = () => { const r = counted().at(-1); return new Set(r ? [...
 const activePlayers = () => S.players.filter(p => !p.paused && !p.away).length; // sitting out and not here don't count
 /** All courts doubles and fewer than 6.25 players per court here: balanced teams instead of similar-skill groups. */
 const matchingMode = () => S.queueMatching || 'auto';
-const matchingHelp = () => ({auto:'Similar levels first: same or neighbouring level, then 2 levels apart. '+(S.wide?'3 levels apart only with exactly even teams, when every closer game would repeat a foursome or recent partners.':'Never wider than 2 levels; the court waits instead.'),equalSkill:`Doubles players rated 4.0 and up play only each other; everyone under 4.0 plays balanced games among themselves. If either group has fewer than 4 active doubles players, everyone plays balanced games together. ${splitTiers()?'Groups are split now.':'Groups are together now (one has fewer than 4 players).'} Singles stay within 1.0. Matching uses saved ratings; streaks are display-only.`,balancedSkill:'Players due next play with balanced teams, allowing mixed skill levels.'})[matchingMode()];
-const waitingMessage = (format='doubles') => matchingMode()==='auto' ? `Waiting for players within ${S.wide?3:2} levels of each other` : matchingMode()==='equalSkill' ? (format==='doubles' ? 'Waiting for 4 players from the same group (4.0+ or under 4.0)' : `Waiting for a legal group within ${matchingRange(format).toFixed(1)} rating points`) : 'Waiting for available players';
+const matchingHelp = () => {
+  const g = maxLevelGap(), wideG = Math.min(6, g + 1);
+  const autoHelp = g >= 6
+    ? 'Similar levels first, then any level apart with balanced teams.'
+    : g === 1
+      ? 'Same or neighbouring level (1 level apart). ' + (S.wide ? '2 levels apart only with exactly even teams, when every closer game would repeat a foursome or recent partners.' : 'Never wider than 1 level; the court waits instead.')
+      : `Similar levels first: same or neighbouring level, then up to ${g} levels apart. ` + (S.wide ? `${wideG >= 6 ? 'Any level' : `${wideG} levels`} apart only with exactly even teams, when every closer game would repeat a foursome or recent partners.` : `Never wider than ${g} levels; the court waits instead.`);
+  return ({auto:autoHelp,equalSkill:`Doubles players rated 4.0 and up play only each other; everyone under 4.0 plays balanced games among themselves. If either group has fewer than 4 active doubles players, everyone plays balanced games together. ${splitTiers()?'Groups are split now.':'Groups are together now (one has fewer than 4 players).'} Singles stay within 1.0. Matching uses saved ratings; streaks are display-only.`,balancedSkill:'Players due next play with balanced teams, allowing mixed skill levels.'})[matchingMode()];
+};
+const waitingMessage = (format='doubles') => {
+  if (matchingMode() === 'auto') {
+    const g = maxLevelGap();
+    if (g >= 6) return 'Waiting for available players';
+    const cap = format === 'doubles' && S.wide ? Math.min(6, g + 1) : g;
+    return cap >= 6 ? 'Waiting for available players' : `Waiting for players within ${plural(cap, 'level')} of each other`;
+  }
+  return matchingMode()==='equalSkill' ? (format==='doubles' ? 'Waiting for 4 players from the same group (4.0+ or under 4.0)' : `Waiting for a legal group within ${matchingRange(format).toFixed(1)} rating points`) : 'Waiting for available players';
+};
 const IDEAL_PER_DOUBLES_COURT = 8;
 function matchingRange(format='doubles') {
   if(matchingMode()!=='equalSkill'||format!=='doubles')return SIMILAR;
@@ -1053,7 +1095,17 @@ function setQueueMatching(mode) {
     c.locked=null;c.shuffles=0;
   }
 }
-const isWide = p => { const sk=[...p.a,...p.b].map(x=>x.skill); return Math.max(...sk)-Math.min(...sk)>MAX_SPREAD+1e-9; };
+function setMaxLevelGap(gap) {
+  const g = normalizeLevelGap(gap);
+  if (g == null || g === maxLevelGap()) return;
+  if (g === 2) delete S.maxLevelGap;
+  else S.maxLevelGap = g;
+  for (const c of S.courts) if (!c.match) {
+    if (!c.plan?.queueOverride) c.plan = null;
+    c.locked = null; c.shuffles = 0;
+  }
+}
+const isWide = p => { const sk=[...p.a,...p.b].map(x=>x.skill); return Math.max(...sk)-Math.min(...sk)>maxSpread()+1e-9; };
 function rotateTeams(p,choice=0){
   const all=fairSplits([...p.a,...p.b]).filter(t=>rematchAllowed(t.a.map(x=>x.id),t.b.map(x=>x.id)) && Math.abs(sum(t.a)-sum(t.b))/2<=FAIR+1e-9 && (!isWide(t)||Math.abs(sum(t.a)-sum(t.b))<1e-9) && (!lockCtx||keepsLocks(t.a.map(x=>x.id),t.b.map(x=>x.id),lockCtx.locks,true,lockCtx.protection)));
   const history=counted();
@@ -1168,13 +1220,14 @@ function pick(f, line, choice = 0, allowIdleRelease = false) {
     const levels=p=>p.a.length===2?resolvedLevels([...p.a,...p.b].map(x=>x.id)):[...p.a,...p.b].map(x=>x.skill);
     const gap=p=>{const l=levels(p);return p.a.length===2?Math.abs(l[0]+l[1]-l[2]-l[3]):Math.abs(l[0]-l[1]);};
     const lopsided=p=>p.a.length===2&&gap(p)/2>FAIR+1e-9;
-    // 3 levels to avoid repeats: when the game within 2 levels is missing, lopsided or a repeat, look again up to 3 levels with even teams.
-    if(f==='doubles'&&S.wide&&matchingMode()==='auto'){
+    // +1 level to avoid repeats: when the game within maxLevelGap is missing, lopsided or a repeat, look again one level wider with even teams.
+    if(f==='doubles'&&S.wide&&maxLevelGap()<6&&matchingMode()==='auto'){
       const repeating=p=>{const k=[...p.a,...p.b].map(x=>x.id).sort().join();return counted().some(r=>r.a.length===2&&[...r.a,...r.b].sort().join()===k)||repeats(p.a,p.b,recentPairs())>0;};
       const poor=!normal||lopsided(normal);
       if(poor||repeating(normal)){
         wideOn=true;let w;try{w=pickAvailable(f,line,choice);}finally{wideOn=false;}
-        if(w&&Math.max(...levels(w))-Math.min(...levels(w))>MAX_SPREAD+1e-9&&gap(w)<1e-9&&(poor||!repeating(w))){w.note=[w.note,'3 levels apart, even teams'].filter(Boolean).join(' · ');normal=w;}
+        const wg=Math.min(6,maxLevelGap()+1);
+        if(w&&Math.max(...levels(w))-Math.min(...levels(w))>maxSpread()+1e-9&&gap(w)<1e-9&&(poor||!repeating(w))){w.note=[w.note,`${wg>=6?'any level':`${wg} levels`} apart, even teams`].filter(Boolean).join(' · ');normal=w;}
       }
     }
     // An even rematch beats lopsided teams: when the cooldown leaves only an unbalanced game, retry without it.
@@ -1250,7 +1303,7 @@ function lockNotes(p, locks) {
   return p;
 }
 function pickCore(f, line, choice = 0) {
-  if(!splitTiers()&&matchingMode()!=='auto') return pickCoreHead(f,line,choice); // Auto's 2-level cap: if the head can't play, try the next in line
+  if(!splitTiers()&&matchingMode()!=='auto') return pickCoreHead(f,line,choice); // Auto's level cap: if the head can't play, try the next in line
   for(const head of line) {
     const p=pickCoreHead(f,[head,...line.filter(p=>p.id!==head.id)],choice);
     if(p)return p;
@@ -1280,7 +1333,7 @@ function pickCoreHeadIn(f, line, choice = 0) {
   const split = f === 'doubles' && splitTiers();
   if (split && pool.length) { const top = pool[0].skill >= TOP_TIER; pool = pool.filter(p => (p.skill >= TOP_TIER) === top); }
   const turn = fresh ? 0 : choice, off = lastOffCourt();
-  const catchUp = f === 'doubles' && matchingMode()==='auto' && pool.some(p=>(n[p.id]||0)>(n[pool[0]?.id]||0)&&Math.abs(p.skill-pool[0].skill)<=MAX_SPREAD+1e-9);
+  const catchUp = f === 'doubles' && matchingMode()==='auto' && pool.some(p=>(n[p.id]||0)>(n[pool[0]?.id]||0)&&Math.abs(p.skill-pool[0].skill)<=maxSpread()+1e-9);
   const fours = new Set(counted().filter(r=>r.a.length===2&&r.b.length===2).map(r=>[...r.a,...r.b].sort().join(',')));
   const opts = f === 'doubles' ? { recent: recentPairs(), must: Math.max(1, overdue.length), justOff: off,
     capSpread: overdue.length ? OVERDUE_SPREAD : null, games: n, fours, balancedOnly: catchUp || balancedOnly() || split && (pool[0]?.skill ?? TOP_TIER) < TOP_TIER } : null; // an overdue game may stretch to 2 levels, balanced, at worst
@@ -1298,7 +1351,7 @@ function pickCoreHeadIn(f, line, choice = 0) {
     // Search the whole waiting line while mixing arrivals, so a wave cannot hide the regulars.
     opts.searchLimit=limitNew||catchUp?pool.length:12;
   }
-  const singlesCap=matchingMode()==='equalSkill'?RANGE:matchingMode()==='auto'?MAX_SPREAD:null;
+  const singlesCap=matchingMode()==='equalSkill'?RANGE:matchingMode()==='auto'?maxSpread():null;
   const singlesPool=singlesCap!=null?pool.filter(p=>Math.abs(p.skill-pool[0].skill)<=singlesCap+1e-9):pool;
   let p = f === 'singles' ? pickSingles(singlesPool, S.results.map(r => r.end), turn) : pickDoubles(pool, turn, opts);
   if ((!p || Math.abs(sum(p.a)-sum(p.b))/2>FAIR) && evenGames) {
@@ -1881,7 +1934,7 @@ function nextSession(keepPlayers) {
     // marked present as they arrive; locked teammates carry over
     players: keepPlayers ? S.players.map((p, n) => ({ id: ids.get(p.id), name: p.name, skill: p.skill, pref: 'any', paused: false, readyAt: now + n, away: true,
       lock: (p.lock && ids.get(p.lock)) || null, rated: p.rated != null ? p.rated + played(p.id) : null })) : [],
-    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching, ...(S.wide?{wide:true}:{}), ...(S.lateCatchUp?{lateCatchUp:true}:{}),
+    courts: S.courts.map(c => court(c.name, c.format)), queueMatching:S.queueMatching, ...(S.wide?{wide:true}:{}), ...(S.lateCatchUp?{lateCatchUp:true}:{}), ...(S.maxLevelGap?{maxLevelGap:S.maxLevelGap}:{}),
   };
 }
 /** The latest version of everyone in these sessions (by name, ignoring case), with their rated games carried forward. */
@@ -1944,34 +1997,6 @@ function updateUrl() {
     const qs = params.toString();
     history.replaceState(null, '', `/club/${encodeURIComponent(activeClub.slug)}${qs ? '?' + qs : ''}`);
   } catch {}
-}
-// Copy/paste uses the existing JSON format; parse it as data, never executable code.
-function encodeTransfer(sessions, currentId) {
-  return JSON.stringify({ currentId, sessions });
-}
-function decodeTransfer(text) {
-  let d;
-  try { d = JSON.parse(text.trim()); } catch { throw new Error('Invalid data code. Copy the entire code from Export Data.'); }
-  const validId = x => typeof x === 'string' && x.length > 0;
-  const unique = xs => new Set(xs.map(x => x.id.toLowerCase())).size === xs.length;
-  const team = x => Array.isArray(x) && x.every(validId);
-  const match = (x, timed=true) => x && team(x.a) && team(x.b) && (!timed || Number.isFinite(x.start));
-  const normalizeSkill = p => {
-    if (Number.isFinite(p.skill)) return true;
-    const idx = LEVEL_KEYS.indexOf(p.level);
-    if (idx >= 0) { p.skill = PRESETS[idx]; return true; }
-    return false;
-  };
-  const session = x => x && validId(x.id) && Number.isFinite(x.date)
-    && Array.isArray(x.players) && unique(x.players.filter(p => p && validId(p.id)))
-    && x.players.every(p => p && validId(p.id) && typeof p.name === 'string' && p.name.trim() && normalizeSkill(p) && ['any','singles','doubles'].includes(p.pref ?? 'any'))
-    && Array.isArray(x.courts) && unique(x.courts.filter(c => c && validId(c.id)))
-    && x.courts.every(c => c && validId(c.id) && typeof c.name === 'string' && ['singles','doubles'].includes(c.format) && (!c.match || match(c.match)) && (!c.plan || match(c.plan,false)) && (c.manual == null || Array.isArray(c.manual) && c.manual.every(id => id == null || validId(id))))
-    && Array.isArray(x.results) && x.results.every(r => match(r) && Number.isFinite(r.end) && (r.winner == null || r.winner === 0 || r.winner === 1))
-    && (x.scheduled == null || Array.isArray(x.scheduled) && x.scheduled.every(r => r && validId(r.id) && ['singles','doubles'].includes(r.format) && team(r.a) && team(r.b)))
-    && (x.tournament == null || ['singles','doubles'].includes(x.tournament.format) && Array.isArray(x.tournament.entrants) && x.tournament.entrants.every(team) && [4,8].includes(x.tournament.advance) && Array.isArray(x.tournament.matches) && x.tournament.matches.every(m => m && Number.isInteger(m.id) && ['a','b'].every(k => Array.isArray(m[k]) && m[k].length === 2 && ['e','s','w','l'].includes(m[k][0]) && Number.isInteger(m[k][1]))));
-  if (!d || !Array.isArray(d.sessions) || !d.sessions.length || !d.sessions.every(session) || !unique(d.sessions)) throw new Error('Invalid or incomplete data code. Nothing was imported.');
-  return d;
 }
 
 function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify({ currentId, live: true, sessions: [...sessions.values()] })); } catch {} }
@@ -2290,10 +2315,28 @@ function rally() {
   requestAnimationFrame(rally);
 }
 
+const PAST_PAGE_SIZE = 5;
+let pastPage = 0, modalPastPage = 0;
+function levelGapSeg(act, cur, label = 'Max levels apart') {
+  return `<span class="gap-seg" role="group" aria-label="${esc(label)}">${LEVEL_GAP_OPTIONS.map(g =>
+    `<button type="button" data-act="${act}" data-v="${g}" aria-pressed="${cur === g}">${gapOptionLabel(g)}</button>`).join('')}</span>`;
+}
+function pagerBar(act, page, totalPages) {
+  if (totalPages <= 1) return '';
+  return `<div class="pager"><button type="button" class="btn tinted" data-act="${act}" data-page="${page - 1}" ${page <= 0 ? 'disabled' : ''}>← Prev</button>
+    <span class="pager-info">Page ${page + 1} of ${totalPages}</span>
+    <button type="button" class="btn tinted" data-act="${act}" data-page="${page + 1}" ${page >= totalPages - 1 ? 'disabled' : ''}>Next →</button></div>`;
+}
+
 /** The main menu: create a session, the live sessions, past sessions, and everyone who's played. */
 function homeView() {
   const ro = isReadOnly();
   const all = [...sessions.values()].sort((a, b) => b.date - a.date), live = all.filter(x => x.ended == null), ended = all.filter(x => x.ended != null);
+  const totalPages = Math.max(1, Math.ceil(ended.length / PAST_PAGE_SIZE));
+  if (pastPage >= totalPages) pastPage = totalPages - 1;
+  if (pastPage < 0) pastPage = 0;
+  const pageStart = pastPage * PAST_PAGE_SIZE;
+  const endedPage = ended.slice(pageStart, pageStart + PAST_PAGE_SIZE);
   const tile = (head, detail, icon, attrs, cls) => `<button class="tile ${cls}" ${attrs}><span class="ti">${ic(icon)}</span>
     <span class="tt"><b>${esc(head)}</b><small>${esc(detail)}</small></span></button>`;
   const card = x => {
@@ -2308,6 +2351,12 @@ function homeView() {
     ${ro ? '' : `<button class="iconbtn" data-act="reopen" data-id="${x.id}" aria-label="Reopen ${esc(title(x))}" title="Reopen session">${ic('undo')}</button>
     <button class="iconbtn danger" data-act="askDelete" data-id="${x.id}" aria-label="Delete ${esc(title(x))}" title="Delete session">${ic('trash')}</button>`}</div>`;
   const loadingNote = activeClub && !sessionsLoaded ? '<p class="home-sub">Loading live sessions…</p>' : '';
+  const defGap = clubDefaultLevelGap();
+  const clubGapCard = ro ? '' : `<div class="home-setting">
+    <div class="home-setting-top"><b>Max levels apart</b>${levelGapSeg('clubLevelGap', defGap, 'Club default max levels apart')}</div>
+    <small>Club default for new sessions (${defGap >= 6 ? 'any level apart with balanced teams' : `up to ${plural(defGap, 'level')} apart`}). You can also adjust any live session in Session Settings.</small>
+  </div>`;
+  const pastRange = ended.length > PAST_PAGE_SIZE ? `${pageStart + 1}–${pageStart + endedPage.length} of ${ended.length}` : `${ended.length}`;
   return `<img src="${ASSET}logo.png" alt="Hampashers Badminton" class="brand-logo">
     <div class="tiles">
       ${ro ? '' : tile('Create New Session', 'Name, courts, length and players', 'plus', 'data-act="open" data-modal="newSession"', 'hero')}
@@ -2315,9 +2364,10 @@ function homeView() {
       ${tile('All Players', (reg => `${plural(reg.length, 'player')} across all sessions${!ro && reg.some(r => r.check) ? ` · ${plural(reg.filter(r => r.check).length, 'level check')}` : ''}`)(registry()), 'users', 'data-act="open" data-modal="allPlayers"', 't-teal')}
       ${tile('How the App Works', 'The queue, matching modes and levels', 'help', 'data-act="open" data-modal="howItWorks"', 't-teal')}
     </div>
+    ${clubGapCard}
     <h2 class="home-h">Live Sessions</h2>
     ${loadingNote || (live.length ? `<div class="tiles">${live.map(card).join('')}</div>` : `<p class="home-sub">${ro ? 'No live sessions right now. Check back when club night starts.' : 'No live sessions. Create one to start.'}</p>`)}
-    ${ended.length ? `<h2 class="home-h">Past Sessions</h2><div class="group">${ended.map(row).join('')}</div>` : ''}`;
+    ${ended.length ? `<div class="home-head"><h2 class="home-h">Past Sessions</h2><span class="home-meta">${pastRange}</span></div><div class="group">${endedPage.map(row).join('')}${pagerBar('pastPage', pastPage, totalPages)}</div>` : ''}`;
 }
 
 function sidePanel() {
@@ -2508,14 +2558,14 @@ const HOW = {
     '**Catch Up** (player menu, off by default): a player behind on games goes to the front of the line, and straight back on after a game only when all four are at one level, until their games played reach the night\'s average. Then it switches off.',
     '**Late arrivals.** 30+ minutes after the first game, the first 4 late arrivals go to the front of the line, at most 2 in one game.',
     "**Cancelled games** don't count for anyone, and the four go back to where they were in line."],
-  matching: ['Tries four players at the **same or neighbouring levels**, then up to **2 levels** apart.',
-    '**Never more than 2 levels apart:** if no such four are free, the court waits. Singles opponents are also within 2 levels.',
-    '**3 levels to avoid repeats** (Session Settings, off by default): a doubles game may be 3 levels apart with exactly even teams, only when every closer game would repeat a foursome or recent partners.',
+  matching: ['Tries four players at the **same or neighbouring levels**, then up to the session’s **Max levels apart** (default **2 levels**, adjustable by the admin in Club & Session Settings from 1 to Any).',
+    '**Respects the level cap:** if no compatible group is free within Max levels apart, the court waits. Singles opponents use the same cap.',
+    '**+1 level to avoid repeats** (Session Settings, off by default): a doubles game may stretch one level past the cap with exactly even teams, only when every closer game would repeat a foursome or recent partners.',
     'Rest and fair game counts come before a close skill match. If the player due next is a game behind, search the full compatible queue.',
-    '**Win streak (🔥, 3 wins in a row):** a player can also be matched **one level up**, counted at that level for the 2-level limit and team balance. One loss ends it.'],
+    '**Win streak (🔥, 3 wins in a row):** a player can also be matched **one level up**, counted at that level for the level cap and team balance. One loss ends it.'],
   allModes: ["Teams aim for averages within about one level; if that's impossible, the fairest split.",
     "The exact same teams don't face each other twice in a row. When rest, game counts and balance tie, prefer a different group of four.",
-    'Locked teammates stay together, within the 2-level limit. Choose Players and Scheduled Matches override the automatic picks.'],
+    'Locked teammates stay together, within the session’s level cap. Choose Players and Scheduled Matches override the automatic picks.'],
   ratings: ['Seven levels: **Low beginner, High beginner, Low interm, High interm, Low adv, High adv, Pro**.',
     "You set each player's level. Wins and losses never change it.",
     '🔥 3+ wins in a row and 🧊 3+ losses in a row are display only; they never change matching.',
@@ -2833,9 +2883,6 @@ function renderModal() {
         </form>`, { left: { label: 'Cancel', act: 'close' }, right: null });
   } else if (m.type === 'howItWorks') {
     html = sheet('How the App Works', howItWorks(), { left: null, right: { label: 'Done', act: 'close' } });
-  } else if (m.type === 'transfer') {
-    const exporting=m.mode==='export';
-    html=sheet(exporting?'Export Data':'Import Data', `<p class="sec-f">${exporting?'Copy the entire code, send it to your other device, and paste it into Import Data.':'Paste the entire code from Export Data. Matching sessions are replaced; other sessions are kept.'}</p><textarea id="transferCode" aria-label="${exporting?'Data code':'Paste data code'}" ${exporting?'readonly':''} spellcheck="false" autocapitalize="off" style="width:100%;min-height:260px;box-sizing:border-box;font:12px monospace" >${esc(m.text||'')}</textarea>${m.message?`<p role="status" class="sec-f">${esc(m.message)}</p>`:''}`,{left:{label:'Done',act:'close'},right:{label:exporting?'Copy Code':'Import',act:exporting?'copyDataCode':'importDataCode'}});
   } else if (m.type === 'addPlayer') {
     const name = m.name.trim(), dup = isDupName(name);
     html = sheet('Add Player', `<form id="addPlayerForm" class="sec"><div class="group">
@@ -2954,13 +3001,24 @@ function renderModal() {
       { full: true, left: { label: 'Back', act: 'shotBack' }, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'clubSessionSettings' && isClubAdmin()) {
     const sorted = [...sessions.values()].sort((a, b) => b.date - a.date);
-    const sessionButtons = ended => sorted.filter(x => (x.ended != null) === ended).map(x =>
+    const liveList = sorted.filter(x => x.ended == null), endedList = sorted.filter(x => x.ended != null);
+    const totalPages = Math.max(1, Math.ceil(endedList.length / PAST_PAGE_SIZE));
+    if (modalPastPage >= totalPages) modalPastPage = totalPages - 1;
+    if (modalPastPage < 0) modalPastPage = 0;
+    const mStart = modalPastPage * PAST_PAGE_SIZE;
+    const endedSlice = endedList.slice(mStart, mStart + PAST_PAGE_SIZE);
+    const sessionButtons = list => list.map(x =>
       `<button class="row-cell btnrow split" data-act="openSessionSettings" data-id="${esc(x.id)}"><span>${esc(title(x))}</span>${ic('chevron')}</button>`).join('');
-    const live = sessionButtons(false), pastSessions = sessionButtons(true);
+    const live = sessionButtons(liveList), pastSessions = sessionButtons(endedSlice);
     const create = '<button class="row-cell btnrow accent" data-act="open" data-modal="newSession">Create New Session</button>';
+    const defGap = clubDefaultLevelGap();
+    const clubMatching = section('Club Matching', `<div class="row-cell split"><span>Max levels apart</span>${levelGapSeg('clubLevelGap', defGap, 'Club default max levels apart')}</div>`,
+      `Default for new sessions (${defGap >= 6 ? 'any level apart with balanced teams' : `up to ${plural(defGap, 'level')} apart`}).`);
+    const pastHead = endedList.length > PAST_PAGE_SIZE ? `Past Sessions · ${mStart + 1}–${mStart + endedSlice.length} of ${endedList.length}` : 'Past Sessions';
     html = sheet('Session Settings',
-      section('Live Sessions', (live || `<div class="row-cell muted">${sessionsLoaded ? 'No live sessions.' : 'Loading sessions…'}</div>`) + create)
-      + (pastSessions ? section('Past Sessions', pastSessions) : '') + clubSettingsSection(),
+      clubMatching
+      + section('Live Sessions', (live || `<div class="row-cell muted">${sessionsLoaded ? 'No live sessions.' : 'Loading sessions…'}</div>`) + create)
+      + (pastSessions ? section(pastHead, pastSessions + pagerBar('modalPastPage', modalPastPage, totalPages)) : '') + clubSettingsSection(),
       { left: null, right: { label: 'Done', act: 'close' } });
   } else if (m.type === 'changeAdminPassword' && isClubAdmin()) {
     html = sheet('Change Admin Password', `<form id="changeAdminPasswordForm" class="sec" aria-busy="${Boolean(m.busy)}">
@@ -2974,7 +3032,8 @@ function renderModal() {
       <p class="sec-f">This changes the admin password for ${esc(activeClub.name)} across all sessions. Player links stay the same.</p>
     </form>`, { left: { label: 'Back', act: 'close', disabled: m.busy } });
   } else if (m.type === 'settings') {
-    const t = S.tournament, cur = theme();
+    const t = S.tournament, cur = theme(), curGap = maxLevelGap(), nextGap = Math.min(6, curGap + 1);
+    const wideLabel = `${nextGap >= 6 ? 'Any level' : `${nextGap} levels`} to avoid repeats`;
     const sess = section('Session', `<div class="row-cell"><input class="field" id="sessName" placeholder="${esc(title({ date: S.date }))}" value="${esc(S.name || '')}" maxlength="40" aria-label="Session name"></div>
         <div class="row-cell split"><span>Length: ${S.hours ?? 2} h</span><span class="seg small"><button data-act="sessHours" data-d="-0.5" aria-label="Shorter">−</button><button data-act="sessHours" data-d="0.5" aria-label="Longer">+</button></span></div>
         ${S.ended == null && endsAt() ? `<div class="row-cell muted">${esc(lengthLabel(S))}</div>` : ''}`);
@@ -2982,15 +3041,18 @@ function renderModal() {
         <button aria-pressed="${!t}" data-act="mode" data-mode="queue">Queue</button>
         <button aria-pressed="${!!t}" data-act="mode" data-mode="tournament">Tournament</button></div></div>`,
         'Queue rotates everyone through fair games. Tournament runs a round robin, then a double-elimination bracket.');
-    const matching = !t ? section('Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button><div class="row-cell split"><span>3 levels to avoid repeats</span><span class="seg small" role="group" aria-label="3 levels to avoid repeats"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div><div class="row-cell split"><span>Late arrivals catch up</span><span class="seg small" role="group" aria-label="Late arrivals catch up"><button data-act="lateCatchUp" data-v="" aria-pressed="${!S.lateCatchUp}">Off</button><button data-act="lateCatchUp" data-v="1" aria-pressed="${!!S.lateCatchUp}">On</button></span></div>`, matchingHelp() + " Late arrivals catch up: everyone who arrived 30+ minutes after the first game goes ahead of the line until they reach the night's average; switch it off for one player from their menu.") : '';
+    const matching = !t ? section('Matching', `<button class="row-cell btnrow accent" data-act="open" data-modal="howItWorks">${ic('help')}How Matching Works</button>`
+      + `<div class="row-cell split"><span>Max levels apart</span>${levelGapSeg('maxLevelGap', curGap, 'Max levels apart')}</div>`
+      + (curGap < 6 ? `<div class="row-cell split"><span>${esc(wideLabel)}</span><span class="seg small" role="group" aria-label="${esc(wideLabel)}"><button data-act="wide" data-v="" aria-pressed="${!S.wide}">Off</button><button data-act="wide" data-v="1" aria-pressed="${!!S.wide}">On</button></span></div>` : '')
+      + `<div class="row-cell split"><span>Late arrivals catch up</span><span class="seg small" role="group" aria-label="Late arrivals catch up"><button data-act="lateCatchUp" data-v="" aria-pressed="${!S.lateCatchUp}">Off</button><button data-act="lateCatchUp" data-v="1" aria-pressed="${!!S.lateCatchUp}">On</button></span></div>`,
+      matchingHelp() + " Late arrivals catch up: everyone who arrived 30+ minutes after the first game goes ahead of the line until they reach the night's average; switch it off for one player from their menu.") : '';
     const lineups = section('Lineups', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>
         <button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`);
     const courtsSec = section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
         <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`);
     const device = section('This device', `<div class="row-cell"><div class="seg" role="group" aria-label="Appearance">${['system', 'light', 'dark'].map(v =>
-        `<button aria-pressed="${cur === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('')}</div></div>
-        <button class="row-cell btnrow accent" data-act="exportDataCode">Export Data Code</button><button class="row-cell btnrow accent" data-act="openImportCode">Import Data Code</button>`,
-        'Applies to every session. Data codes copy sessions between devices; no file needed.');
+        `<button aria-pressed="${cur === v}" data-act="theme" data-v="${v}">${cap(v)}</button>`).join('')}</div></div>`,
+        'Applies to every session.');
     const endDel = section('', `${S.ended == null ? `<button class="row-cell btnrow danger" data-act="menu" data-menu="endSession">${ic('flag')}End Session</button>`
           : `<button class="row-cell btnrow accent" data-act="reopen" data-id="${S.id}">${ic('undo')}Reopen Session</button>`}
         <button class="row-cell btnrow danger" data-act="askDelete" data-id="${S.id}">${ic('trash')}Delete Session</button>`,
@@ -3001,7 +3063,8 @@ function renderModal() {
     const earlier = [...sessions.values()].filter(x => x.players.length).sort((a, b) => b.date - a.date), pool = playerPool([...sessions.values()]);
     html = sheet('New Session', section('Session', `<div class="row-cell"><input class="field" id="nsName" placeholder="${esc(title({ date: Date.now() }))}" value="${esc(m.name)}" maxlength="40" aria-label="Session name"></div>
         <div class="row-cell split"><span>${plural(m.courts, 'court')}</span><span class="seg small"><button data-act="nsStep" data-k="courts" data-d="-1" aria-label="Fewer courts">−</button><button data-act="nsStep" data-k="courts" data-d="1" aria-label="More courts">+</button></span></div>
-        <div class="row-cell split"><span>Length: ${m.hours} h</span><span class="seg small"><button data-act="nsStep" data-k="hours" data-d="-0.5" aria-label="Shorter">−</button><button data-act="nsStep" data-k="hours" data-d="0.5" aria-label="Longer">+</button></span></div>`)
+        <div class="row-cell split"><span>Length: ${m.hours} h</span><span class="seg small"><button data-act="nsStep" data-k="hours" data-d="-0.5" aria-label="Shorter">−</button><button data-act="nsStep" data-k="hours" data-d="0.5" aria-label="Longer">+</button></span></div>
+        <div class="row-cell split"><span>Max levels apart</span>${levelGapSeg('nsGap', m.maxLevelGap ?? clubDefaultLevelGap(), 'Max levels apart')}</div>`)
       + section('Players', `<label class="row-cell split" for="nsFrom"><span>Copy players from</span><select id="nsFrom"><option value="">Choose a session</option>${earlier.map(x =>
           `<option value="${x.id}">${esc(title(x))} · ${plural(x.players.length, 'player')}</option>`).join('')}</select></label>
         <div class="row-cell"><input class="search" id="nsSearch" type="search" placeholder="Search players" value="${esc(m.search)}" aria-label="Search players"></div>
@@ -3262,15 +3325,15 @@ function renderCallAlert() {
 const READ_ONLY_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
   'openSession', 'dashboardTab', 'open', 'tab', 'standingsShot', 'shotBack', 'shotShare', 'shotSave', 'close', 'shade', 'closeMenu', 'theme',
-  'copyPlayerLink', 'switchToPlayer', 'localMode',
+  'copyPlayerLink', 'switchToPlayer', 'localMode', 'pastPage',
   'alertMode', 'testRing', 'dismissCall',
 ]);
 const NO_SESSION_ACTIONS = new Set([
   'openClub', 'enterAsPlayer', 'enterAsSignedAdmin', 'submitCreateClub', 'backNav', 'home',
   'openSession', 'openSessionSettings', 'open', 'close', 'shade', 'closeMenu', 'theme', 'copyPlayerLink',
-  'switchToPlayer', 'signOutAdmin', 'localMode', 'nsStep', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
+  'switchToPlayer', 'signOutAdmin', 'localMode', 'nsStep', 'nsGap', 'nsPick', 'nsAll', 'nsCreate', 'regEdit',
   'saveEdit', 'levelApply', 'levelSnooze', 'askDelPlayer', 'delPlayer', 'askDelete',
-  'deleteSession', 'reopen', 'exportDataCode', 'openImportCode', 'copyDataCode', 'importDataCode',
+  'deleteSession', 'reopen', 'pastPage', 'modalPastPage', 'clubLevelGap',
   'alertMode', 'testRing', 'dismissCall',
 ]);
 const READ_ONLY_MODALS = new Set([
@@ -3362,6 +3425,8 @@ function enterClub(club, role, targetSessionId = null) {
   currentId = null;
   S = null;
   sessionsLoaded = false;
+  pastPage = 0;
+  modalPastPage = 0;
   pendingOpenSessionId = targetSessionId ? String(targetSessionId).toUpperCase() : null;
   seenMatches = new Set();
   seenMatchesReady = false;
@@ -3560,22 +3625,6 @@ document.addEventListener('click', e => {
       if (view === 'home' && clubMode) return leaveClub();
       return;
     }
-    case 'exportDataCode': return openModal({type:'transfer',mode:'export',text:encodeTransfer([...sessions.values()],currentId)});
-    case 'openImportCode': return openModal({type:'transfer',mode:'import',text:''});
-    case 'copyDataCode': {
-      const code=m.text;
-      Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>{m.message='Code copied.';renderModal();}).catch(()=>{m.message='Select and copy the code below.';renderModal();const field=document.getElementById('transferCode');field.focus();field.select();});return;
-    }
-    case 'importDataCode': {
-      const text=document.getElementById('transferCode').value;
-      try {
-        const d=decodeTransfer(text);
-        for(const x of d.sessions){normalizeEnd(x);for(const id of sessions.keys())if(id.toLowerCase()===x.id.toLowerCase())sessions.delete(id);sessions.set(x.id,x);}
-        for(const x of d.sessions)writeSession(x);
-        currentId=sessions.has(d.currentId)?d.currentId:[...d.sessions].sort((a,b)=>b.date-a.date)[0].id;S=sessions.get(currentId);writeMeta();
-        m.text='';m.message=`Imported ${d.sessions.length} session${d.sessions.length===1?'':'s'}.`;render();
-      }catch(error){m.text=text;m.message=error.message;renderModal();}return;
-    }
     case 'dashboardTab': dashboardTab = b.dataset.tab; render(); return;
     case 'closeMenu': return;
     case 'menu': return openMenu(b.dataset.menu, id, b.getBoundingClientRect());
@@ -3591,7 +3640,7 @@ document.addEventListener('click', e => {
     case 'open': {
       const type = b.dataset.modal;
       if (isReadOnly() && !READ_ONLY_MODALS.has(type)) return;
-      if (type === 'clubSessionSettings' && !isClubAdmin()) return;
+      if (type === 'clubSessionSettings') { if (!isClubAdmin()) return; modalPastPage = 0; return openModal({ type }); }
       if (type === 'changeAdminPassword') {
         if (!isClubAdmin() || !['settings', 'clubSessionSettings'].includes(m?.type)) return;
         return openModal({ type, back: m });
@@ -3603,11 +3652,37 @@ document.addEventListener('click', e => {
       if (type === 'allPlayers') return openModal({ type, search: '' });
       if (type === 'sessionPlayers') return openModal({ type, search: '' });
       if (type === 'newSession') { const last = [...sessions.values()].sort((a, b) => b.date - a.date)[0];
-        return openModal({ type, name: '', courts: last?.courts.length || 3, hours: last?.hours ?? 2, picked: [], from: '', search: '' }); }
+        return openModal({ type, name: '', courts: last?.courts.length || 3, hours: last?.hours ?? 2, maxLevelGap: clubDefaultLevelGap(), picked: [], from: '', search: '' }); }
       if (type === 'locks') return openModal({ type, adding: false, a: '', b: '' });
       return openModal({ type, tab: 'standings' });
     }
     case 'queueMatching': setQueueMatching(b.dataset.v); save(); render(); return renderModal();
+    case 'maxLevelGap': setMaxLevelGap(b.dataset.v); save(); render(); return renderModal();
+    case 'pastPage': pastPage = Math.max(0, +b.dataset.page || 0); return render();
+    case 'modalPastPage': modalPastPage = Math.max(0, +b.dataset.page || 0); return renderModal();
+    case 'clubLevelGap': {
+      const g = normalizeLevelGap(b.dataset.v);
+      if (g == null) return;
+      if (activeClub) {
+        if (!isClubAdmin()) return;
+        if ((normalizeLevelGap(activeClub.defaultMaxLevelGap) ?? 2) === g) return;
+        if (g === 2) delete activeClub.defaultMaxLevelGap;
+        else activeClub.defaultMaxLevelGap = g;
+        render();
+        if (ui.modal?.type === 'clubSessionSettings') renderModal();
+        if (window.ClubCloud) {
+          window.ClubCloud.updateClubSummary(activeClub, [...sessions.values()]).catch(err => {
+            console.warn('Club default level gap save error', err);
+            showToast('Could not save club setting — check connection');
+          });
+        }
+      } else {
+        localDefaultLevelGap = g;
+        try { localStorage.setItem(DEFAULT_GAP_KEY, String(g)); } catch {}
+        render();
+      }
+      return;
+    }
     case 'mode':
       if (b.dataset.mode === 'tournament' && !S.tournament) openModal({ type: 'tsetup', format: 'doubles', advance: 4 });
       if (b.dataset.mode === 'queue' && S.tournament) openMenu('endTournament', null, b.getBoundingClientRect());
@@ -3683,12 +3758,14 @@ document.addEventListener('click', e => {
     case 'lateCatchUp': if(b.dataset.v)S.lateCatchUp=true;else delete S.lateCatchUp; save(); render(); return renderModal();
     case 'sessHours': S.hours = Math.min(6, Math.max(1, (S.hours ?? 2) + +b.dataset.d)); save(); return renderModal();
     case 'nsStep': { const k = b.dataset.k, [lo, hi] = k === 'courts' ? [1, 8] : [1, 6]; m[k] = Math.min(hi, Math.max(lo, m[k] + +b.dataset.d)); return renderModal(); }
+    case 'nsGap': { const g = normalizeLevelGap(b.dataset.v); if (g != null) { m.maxLevelGap = g; renderModal(); } return; }
     case 'nsPick': { const n = b.dataset.name; m.picked = m.picked.includes(n) ? m.picked.filter(x => x !== n) : [...m.picked, n]; return syncNewSession(); }
     case 'nsAll': { const all = playerPool([...sessions.values()]).map(p => p.name); m.picked = m.picked.length === all.length ? [] : all; return syncNewSession(); }
     case 'nsCreate': {
       const pool = playerPool([...sessions.values()]), src = sessions.get(m.from);
+      const gap = normalizeLevelGap(m.maxLevelGap) ?? clubDefaultLevelGap();
       const x = { id: uid(), date: Date.now(), name: m.name.trim() || null, hours: m.hours, players: [], results: [], tournament: null,
-        queueMatching:src?.queueMatching, ...(src?.wide?{wide:true}:{}), courts: Array.from({ length: m.courts }, (_, i) => court('Court ' + (i + 1), 'doubles')) };
+        queueMatching:src?.queueMatching, ...(src?.wide?{wide:true}:{}), ...(gap !== 2 ? { maxLevelGap: gap } : {}), courts: Array.from({ length: m.courts }, (_, i) => court('Court ' + (i + 1), 'doubles')) };
       const prev = S; S = x;
       for (const n of m.picked) { const p = pool.find(q => q.name === n); if (p) addPlayer(p.name, p.skill, p.rated ?? null); }
       // Locks carry over from the copied session when both teammates come along.
@@ -4144,6 +4221,22 @@ function queueMatchingSelfCheck() {
     S.wide=true;const lone=pick('doubles',S.players);
     console.assert(lone&&sum(lone.a)===sum(lone.b),'four players 3 levels apart play even teams with the option');
     S.players[3].skill=1;console.assert(!pick('doubles',S.players),'the option never goes past 3 levels or uneven teams');
+    // Adjustable Max levels apart (1..6, default 2): caps both doubles and singles, and wide stretches +1 level.
+    S={players:[4.2,3.4,2.6,2.6].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    console.assert(maxLevelGap()===2&&pick('doubles',S.players),'default maxLevelGap=2 allows a 2-level doubles game');
+    setMaxLevelGap(1);
+    console.assert(maxLevelGap()===1&&!pick('doubles',S.players),'maxLevelGap=1 rejects a 2-level doubles game');
+    console.assert(!pick('singles',[S.players[0],S.players[2]]),'maxLevelGap=1 rejects a 2-level singles game');
+    console.assert(pick('singles',[S.players[0],S.players[1]]),'maxLevelGap=1 allows a 1-level singles game');
+    S={players:[4.2,3.4,2.6,1.8].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    setMaxLevelGap(3);
+    console.assert(pick('doubles',S.players)&&skillRangeAllowed(S.players.map(p=>p.id)),'maxLevelGap=3 allows a 3-level balanced game without wide');
+    console.assert(pick('singles',[S.players[0],S.players[3]]),'maxLevelGap=3 allows a 3-level singles game');
+    S={players:[5.8,5.8,1,1].map(pl),courts:[court('C1','doubles')],results:[],tournament:null};
+    console.assert(!pick('doubles',S.players),'maxLevelGap=3 blocks Low beginner + Pro');
+    setMaxLevelGap(6);
+    console.assert(pick('doubles',S.players)&&skillRangeAllowed(S.players.map(p=>p.id)),'maxLevelGap=6 (Any) allows Low beginner + Pro balanced game');
+    setMaxLevelGap(2);console.assert(S.maxLevelGap===undefined,'setting back to default 2 omits maxLevelGap');
     S=keep;
   }
   // Levels: seven fixed points, nearest level for old decimal ratings; matching reads the level.
@@ -4481,7 +4574,12 @@ async function bootCloud() {
     clubsError = '';
     if (activeClub) {
       const fresh = list.find(c => c.slug === activeClub.slug);
-      if (fresh) activeClub = fresh;
+      if (fresh) {
+        const gapChanged = (normalizeLevelGap(fresh.defaultMaxLevelGap) ?? 2) !== (normalizeLevelGap(activeClub.defaultMaxLevelGap) ?? 2);
+        activeClub = fresh;
+        if (gapChanged && view === 'home') render();
+        if (gapChanged && ui.modal?.type === 'clubSessionSettings') renderModal();
+      }
     }
     if (view === 'clubs') render();
   }, err => {

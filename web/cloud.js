@@ -189,6 +189,7 @@ function encodeSessionForCloud(x) {
   if (Number.isFinite(x.hours)) docObj.hours = Math.min(24, Math.max(0, x.hours));
   if (typeof x.wide === 'boolean') docObj.wide = x.wide;
   if (x.lateCatchUp) docObj.lateCatchUp = true; // only when on, so sessions save even before the rules allow it
+  if (Number.isInteger(x.maxLevelGap) && x.maxLevelGap >= 1 && x.maxLevelGap <= 6 && x.maxLevelGap !== 2) docObj.maxLevelGap = x.maxLevelGap;
   if (['auto', 'equalSkill', 'balancedSkill'].includes(x.queueMatching)) docObj.queueMatching = x.queueMatching;
   if (Array.isArray(x.scheduled)) docObj.scheduled = x.scheduled.slice(0, 100).map(stripUndefined);
   // only when there are some, so sessions save even before the rules allow the field
@@ -234,6 +235,7 @@ function decodeSessionFromCloud(data) {
   if (Number.isFinite(data.hours)) out.hours = data.hours;
   if (data.wide) out.wide = true;
   if (data.lateCatchUp) out.lateCatchUp = true;
+  if (Number.isInteger(data.maxLevelGap) && data.maxLevelGap >= 1 && data.maxLevelGap <= 6) out.maxLevelGap = data.maxLevelGap;
   if (['auto', 'equalSkill', 'balancedSkill'].includes(data.queueMatching)) out.queueMatching = data.queueMatching;
   if (Array.isArray(data.scheduled)) out.scheduled = data.scheduled;
   if (Array.isArray(data.nextGames) && data.nextGames.length) out.nextGames = data.nextGames.map(g => ({ format: g.format, a: g.a || [], b: g.b || [], ...(g.note ? { note: g.note } : {}) }));
@@ -432,7 +434,7 @@ window.ClubCloud = {
     const liveTitle = live[0]
       ? (live[0].name || new Date(live[0].date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })).slice(0, 100)
       : null;
-    await setDoc(doc(db, 'clubs', club.slug), {
+    const payload = {
       name: club.name,
       slug: club.slug,
       active: true,
@@ -441,7 +443,11 @@ window.ClubCloud = {
       updatedAt: Date.now(),
       activeSessionCount: Math.min(live.length, 50),
       liveSessionTitle: liveTitle,
-    });
+    };
+    if (Number.isInteger(club.defaultMaxLevelGap) && club.defaultMaxLevelGap >= 1 && club.defaultMaxLevelGap <= 6 && club.defaultMaxLevelGap !== 2) {
+      payload.defaultMaxLevelGap = club.defaultMaxLevelGap;
+    }
+    await setDoc(doc(db, 'clubs', club.slug), payload);
   },
 };
 

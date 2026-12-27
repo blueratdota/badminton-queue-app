@@ -17,7 +17,6 @@ python3 -m http.server 8080 --directory web
 # Syntax and embedded self-checks (also run in GitHub Actions on PRs and pushes to main)
 node --check web/cloud.js
 node tools/web-check.js web/index.html
-node tools/transfer-check.js web/index.html
 ```
 
 ### Simulation & diagnostics
@@ -31,7 +30,7 @@ Add new engine regression tests to the embedded `selfCheck()` block in `web/inde
 
 ## Architecture
 
-- **`web/index.html`**: single-file HTML/CSS/JS web application containing the full UI (Active Clubs directory, Player view-only mode, Admin mode, courts dashboard, projected Up Next, queue, standings/podium & screenshot generator, settings, tournament mode), local storage persistence, transfer import/export, matchmaking engine, and embedded `selfCheck()`.
+- **`web/index.html`**: single-file HTML/CSS/JS web application containing the full UI (Active Clubs directory, Player view-only mode, Admin mode, courts dashboard, projected Up Next, queue, standings/podium & screenshot generator, settings, tournament mode), local storage persistence, matchmaking engine, and embedded `selfCheck()`.
 - **`web/cloud.js`**: Firebase Modular Web SDK v11 client handling club directory queries, club creation, club-scoped admin authentication, password changes, and real-time Firestore session sync.
 - **`web/manifest.json`, `web/logo.png`, `web/app-icon.png`, `web/courtside-podium.webp`**: PWA manifest and static visual assets served alongside `index.html`.
 - **`firestore.rules` / `firestore.indexes.json` / `firebase.json` / `.firebaserc`**: Firestore security rules (public read-only, schema-validated club-admin-only writes) and Firebase Hosting configuration (SPA rewrite `/club/**` → `/index.html`).
@@ -39,7 +38,7 @@ Add new engine regression tests to the embedded `selfCheck()` block in `web/inde
 
 Key implementation points:
 
-- **Backward-compatible persistence:** saved sessions (in `localStorage`, Firestore, and Export/Import Data codes) must keep loading cleanly across updates; treat new fields as optional and preserve migration paths for legacy saves.
+- **Backward-compatible persistence:** saved sessions (in `localStorage` and Firestore) must keep loading cleanly across updates; treat new fields as optional and preserve migration paths for legacy saves.
 - **One source of truth for "who plays next":** open-court previews and Start read from the same matchmaking state so Start always begins what is displayed; busy courts show projected upcoming games.
 - **Deterministic shuffles & hand-set lineups:** shuffles are deterministic per shuffle count and pin other open courts so previews do not jump on re-render.
 - **Discrete levels:** seven fixed organiser-set levels (`Low beginner` through `Pro`). Match results never mutate saved levels; they only feed optional level-check suggestions in All Players.

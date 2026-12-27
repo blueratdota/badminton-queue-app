@@ -28,6 +28,7 @@ rules_version = '2';
 //   - updatedAt: int (required, > 0) - Last update timestamp in Unix ms
 //   - activeSessionCount: int | null (optional, 0..50) - Count of currently live sessions
 //   - liveSessionTitle: string | null (optional, 0..100 chars) - Title of active live session
+//   - defaultMaxLevelGap: int | null (optional, 1..6) - Default max skill-level gap for new sessions (6 = Any; null/omitted = 2)
 //
 // Collection: /clubs/{clubId}/sessions/{sessionId}
 // Document ID: sessionId (string, 1..100 chars, matches `id` field)
@@ -38,6 +39,7 @@ rules_version = '2';
 //   - ended: number | null (optional, >= 0) - Session end timestamp (null while live)
 //   - hours: number | null (optional, 0..24) - Planned session length in hours
 //   - wide: bool | null (optional) - Whether wide skill matching is enabled
+//   - maxLevelGap: int | null (optional, 1..6) - Max skill-level gap between players (6 = Any; null/omitted = 2)
 //   - lateCatchUp: bool | null (optional) - "Late arrivals catch up" session switch
 //   - queueMatching: string | null (optional, enum: 'auto' | 'equalSkill' | 'balancedSkill')
 //   - players: list (required, max 200 items) - Session players array
@@ -156,7 +158,8 @@ service cloud.firestore {
                'createdAt',
                'updatedAt',
                'activeSessionCount',
-               'liveSessionTitle'
+               'liveSessionTitle',
+               'defaultMaxLevelGap'
              ]) &&
              hasRequiredFields([
                'name',
@@ -177,7 +180,8 @@ service cloud.firestore {
              data.updatedAt is int &&
              data.updatedAt > 0 &&
              isValidNullableOptionalInt(data, 'activeSessionCount', 0, 50) &&
-             isValidNullableOptionalString(data, 'liveSessionTitle', 100);
+             isValidNullableOptionalString(data, 'liveSessionTitle', 100) &&
+             isValidNullableOptionalInt(data, 'defaultMaxLevelGap', 1, 6);
     }
 
     function isValidSession(data, sessionId) {
@@ -188,6 +192,7 @@ service cloud.firestore {
                'ended',
                'hours',
                'wide',
+               'maxLevelGap',
                'lateCatchUp',
                'queueMatching',
                'players',
@@ -223,6 +228,7 @@ service cloud.firestore {
               (data.ended is number && data.ended >= 0)) &&
              isValidNullableOptionalNumber(data, 'hours', 0, 24) &&
              isValidNullableOptionalBool(data, 'wide') &&
+             isValidNullableOptionalInt(data, 'maxLevelGap', 1, 6) &&
              isValidNullableOptionalBool(data, 'lateCatchUp') &&
              (!('queueMatching' in data) ||
               data.queueMatching == null ||

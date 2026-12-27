@@ -1,4 +1,4 @@
-name: Deploy to Firebase Hosting on merge
+name: Deploy to Firebase on merge
 
 on:
   push:
@@ -8,6 +8,8 @@ on:
       - 'web/**'
       - 'firebase.json'
       - '.firebaserc'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
       - '.github/workflows/firebase-hosting-merge.yml'
   workflow_dispatch:
 
@@ -36,3 +38,23 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_HAMPASHERS }}'
           channelId: live
           projectId: hampashers
+
+  deploy_firestore_rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy Firestore security rules
+        env:
+          FIREBASE_SA_JSON: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_HAMPASHERS }}'
+        run: |
+          SA_FILE="$RUNNER_TEMP/firebase-sa.json"
+          trap 'rm -f "$SA_FILE"' EXIT
+          printf '%s' "$FIREBASE_SA_JSON" > "$SA_FILE"
+          chmod 600 "$SA_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" \
+            npx -y firebase-tools@latest deploy --only firestore:rules --project hampashers --non-interactive
