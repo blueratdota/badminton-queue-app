@@ -159,7 +159,7 @@ function decodeTournamentFromCloud(t) {
 function encodeSessionForCloud(x) {
   const nowMs = Date.now();
   const docObj = {
-    // Uppercase UUID matches Swift's UUID.uuidString so Web and iPad always target the exact same Firestore document ID.
+    // Normalize to uppercase UUIDs so Firestore document IDs stay consistent across existing sessions.
     id: String(x.id).toUpperCase(),
     date: Number.isFinite(x.date) && x.date > 0 ? x.date : nowMs,
     updatedAt: nowMs,

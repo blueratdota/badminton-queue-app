@@ -1,31 +1,23 @@
 # Shuttle Queue 🏸
 
-Run a badminton club night without juggling a paper queue. Shuttle Queue manages courts, fair player turns, balanced matches, discrete player levels, tournaments, and real-time club syncing across iPad and the web.
+Run a badminton club night without juggling a paper queue. Shuttle Queue is a web app backed by Firebase that manages courts, fair player turns, balanced matches, discrete player levels, standings, tournaments, and real-time multi-club syncing.
 
 [Open the web app](https://hampashers.web.app) · [Full playing rules](RULES.md) · [MIT license](LICENSE)
-
-## Screenshots
-
-iPad app screens with a fictional demo roster. Players have seven organiser-set levels, from Low beginner through Pro. The web app also adapts cleanly to mobile phones and iPad mini (portrait & landscape).
-
-| Home | Live courts and queue | Player levels |
-| --- | --- | --- |
-| <img src="docs/screenshots/ipad-home.png" width="320" alt="Shuttle Queue Home with session creation, All Players, How the App Works, and a demo club night"> | <img src="docs/screenshots/ipad-courts.png" width="320" alt="Three doubles courts playing with the Auto queue and named player levels"> | <img src="docs/screenshots/ipad-levels.png" width="320" alt="All Players showing fictional players across the seven fixed levels"> |
 
 ## Features
 
 - **Multi-club live directory (Web + Firebase):** browse active clubs at [hampashers.web.app](https://hampashers.web.app), create a club with just a club name and admin password, and enter any club as:
   - **Player (View Only):** watch live courts, projected Up Next, queue order, standings/podium, and match history in real time with zero mutating controls.
-  - **Admin:** unlock full control of courts, players, and sessions with the club's admin password, plus one-tap **Share Link** (`/club/<slug>?role=player`) and **Player View** preview.
-- **Offline-first iPad Cloud Sync:** connect the iPad app to any club from **Club Cloud Sync** on the Home screen. Run the entire club night completely offline — every change and deletion is queued durably on-device (`Documents/cloud-sync.json`) and syncs automatically to Firebase as soon as the iPad reconnects (`NWPathMonitor`, zero third-party Swift packages).
-- **Multiple courts:** run singles and doubles together, start ready courts, and see each court's next game without booking a player twice.
-- **Fair player rotation:** counted games and rest order guide selection, with support for arrivals, sitting out, returning players, late-arrival rules, and organiser adjustments.
+  - **Admin:** unlock full control of courts, players, and sessions with the club's admin password, plus one-tap **Share Link** (`/club/<slug>?role=player`), **Player View** preview, and **Change Admin Password**.
+- **Multiple courts:** run singles and doubles together, start ready courts, and see each court's next game (plus projected upcoming games for busy courts) without booking a player twice.
+- **Fair player rotation:** counted games and rest order guide selection, with support for arrivals, sitting out, returning players, late-arrival rules, Catch Up, and organiser adjustments.
 - **Auto matching:** same or neighbouring levels first, then up to two levels apart (plus an optional **3 levels to avoid repeats** switch for even teams, and temporary one-level-up matching in doubles during a 3-win streak).
 - **Control when you need it:** shuffle a lineup, lock one side, replace a player, select a manual lineup, or lock regular teammates together.
 - **Scheduled matches:** reserve exact teams after their first game, with court assignment, postponement, cancellation, and queue-priority protections.
 - **Seven discrete skill levels (no numeric ratings):** Low beginner, High beginner, Low interm, High interm, Low adv, High adv, and Pro. Levels are organiser-set and never change automatically from wins/losses; evidence-based level check suggestions appear in All Players after enough games across sessions.
+- **Standings & shareable screenshots:** ranked by win percentage, total wins, and average opponent difficulty, with a Courtside trophy podium and full-length screenshot export.
 - **Tournament play:** round robin followed by a double-elimination bracket, for singles or doubles.
-- **Adaptive interface:** responsive layouts tuned for mobile phones (Courts/Queue tabs), iPad mini (portrait & landscape), desktop, light/dark appearance, and court rally animations that respect Reduce Motion.
+- **Adaptive interface:** responsive layouts tuned for mobile phones (Courts/Queue tabs), tablets, desktop, light/dark appearance, and court rally animations that respect Reduce Motion.
 
 ## Queue matching
 
@@ -37,13 +29,11 @@ See [RULES.md](RULES.md) for the complete specification and tunable values.
 
 ## Use the app
 
-### Web (Firebase Hosting)
-
 Open **[hampashers.web.app](https://hampashers.web.app)** on any phone, tablet, or computer:
 
 1. Select an active club from the directory (or tap **Create a Club** to register your own club with a club name and admin password).
 2. Choose **Enter as Player** for a live read-only view, or **Enter as Admin** with your club's admin password to run sessions.
-3. Need offline browser-only play? Tap **Local Offline Mode** on the Active Clubs screen. **Settings → Export Data Code / Import Data Code** also supports manual JSON transfer between devices.
+3. Need offline browser-only play? Tap **Local Offline Mode** on the Active Clubs screen. **Settings → Export Data / Import Data** also supports manual copy/paste JSON transfer between devices.
 
 To run the web app locally:
 
@@ -52,35 +42,7 @@ python3 -m http.server 8080 --directory web
 # Open http://localhost:8080
 ```
 
-Keep `web/cloud.js`, `web/logo.png`, and `web/app-icon.png` alongside `web/index.html`.
-
-### Native iPad app
-
-Requires **iPadOS 17 or later**, macOS, and Xcode. The app uses SwiftUI, Swift 5 mode, and **zero third-party dependencies** (Cloud Sync uses native `Network` + `URLSession` against Firebase Auth & Firestore REST APIs).
-
-1. Clone this repository and open `ShuttleQueue.xcodeproj`.
-2. Select the **ShuttleQueue** scheme and your simulator or iPad.
-3. For a physical device, select your development team under Signing & Capabilities.
-4. Build and run. Always use an optimized **Release** build for club nights (Debug builds run extensive self-checks and are slower at matchmaking).
-5. Tap **Club Cloud Sync** on the Home screen to create a club or connect to an existing one using its club name and admin password.
-
-```sh
-# Debug build for an iPad simulator (runs all self-checks at launch)
-xcodebuild -project ShuttleQueue.xcodeproj -scheme ShuttleQueue \
-  -configuration Debug -destination 'platform=iOS Simulator,name=iPad mini (A17 Pro)' \
-  -derivedDataPath build/sim build
-
-# Optimized Release build for a physical iPad
-xcodebuild -project ShuttleQueue.xcodeproj -scheme ShuttleQueue \
-  -configuration Release -destination 'generic/platform=iOS' \
-  -derivedDataPath build/dev -allowProvisioningUpdates build
-
-# Install onto a connected iPad (preserves existing saved sessions)
-xcrun devicectl device install app --device <iPad-UDID> \
-  build/dev/Build/Products/Release-iphoneos/ShuttleQueue.app
-```
-
-Free Apple development signing expires after seven days. The app shows its signing expiry in **Settings → This iPad copy**; reinstall a freshly signed build to renew it. Updating the same app preserves its saved sessions.
+Keep `web/cloud.js`, `web/logo.png`, `web/app-icon.png`, `web/courtside-podium.webp`, and `web/manifest.json` alongside `web/index.html`.
 
 ## Firebase backend & deployment
 
@@ -101,29 +63,26 @@ npx -y firebase-tools@latest deploy --only hosting,firestore --project hampasher
 
 | Location | Purpose |
 | --- | --- |
-| `ShuttleQueue/ShuttleQueueApp.swift` | Models, discrete `SkillLevel`, persistence, matchmaking, offline-first `CloudSync`, self-checks, and simulation |
-| `ShuttleQueue/ContentView.swift` | Native session, court, player, settings, and `CloudSyncSheet` UI |
-| `ShuttleQueue/Tournament.swift` | Tournament model, matching, and views |
-| `web/index.html` | Responsive multi-club web app (Active Clubs, Player view-only mode, Admin mode, and matching engine) |
+| `web/index.html` | Responsive multi-club web app (Active Clubs, Player view-only mode, Admin mode, UI, and matching engine) |
 | `web/cloud.js` | Firebase Modular Web SDK v11 real-time Firestore & Auth module |
+| `web/manifest.json` | Web app manifest and icon configuration |
 | `firestore.rules` | Firestore Security Rules enforcing public read + club-admin-only schema-validated writes |
-| `firebase.json` / `.firebaserc` | Firebase Hosting, Auth, and Firestore configuration |
-| `tools/` | Browser self-checks, deterministic replays, and simulation diagnostics |
+| `firebase.json` / `.firebaserc` | Firebase Hosting and Firestore configuration |
+| `tools/` | Self-checks, deterministic replays, and simulation diagnostics |
 | `RULES.md` | Organiser-facing specification and tunable rules |
 
-Run the browser checks with Node.js:
+Run the checks with Node.js:
 
 ```sh
 node --check web/cloud.js
 node tools/web-check.js web/index.html
+node tools/transfer-check.js web/index.html
 
-# Deterministic parity or simulation using an exported session file outside version control
-node tools/web-sim.js web/index.html /path/to/session.json --courts 3 --minutes 180 --runs 30
+# Simulation using an exported session file outside version control
+node tools/web-sim.js web/index.html /path/to/sessions.json --courts 3 --minutes 180 --runs 30
 ```
 
-The simulator runs native `assert`-based self-checks (including `CloudSync.selfCheck()`) on every Debug launch. Launch with `-simulate` for virtual nights, or use `-parity -courts 3` and `tools/web-sim.js --parity` to compare native/web matching.
-
-When changing behavior or a tuning constant, update [RULES.md](RULES.md) and keep native and web matching consistent. Do not commit player exports, device backups, signing material, or build output.
+When changing behavior or a tuning constant, update [RULES.md](RULES.md). Do not commit player exports, backups, or signing/credential material.
 
 ## License
 

@@ -1,6 +1,6 @@
 // node tools/web-sim.js <page.html> <sessions.json> [--courts 3] [--minutes 180] [--runs 30] [--pairs "A,B;C,D"] [--parity [--locks "A,B;C,D"]] [--length 10-14]
-// Replays whole nights through the web version's own matching (fill, finish, nextPairing) on a virtual clock, with and
-// without the pair requests, and prints a report. The sessions file is the iPad's sessions.json (its current session is used).
+// Replays whole nights through the web app's own matching (fill, finish, nextPairing) on a virtual clock, with and
+// without pair requests, and prints a report. The sessions file is an exported sessions.json (its current session is used).
 const fs = require('fs');
 const loadPage = require('./load-page');
 const [html, input] = process.argv.slice(2);
@@ -11,7 +11,7 @@ const pairs = (opt('pairs', '') || '').split(';').filter(Boolean).map(p => p.spl
 const page = loadPage(html);
 if (pairs.length && !page.setPartner) throw new Error('This web version removed pair requests. Use --locks with --parity for locked teammates.');
 if (!(page.get('SPREAD') > 0)) throw new Error('could not read the rating spread from the page');
-if (process.argv.includes('--parity')) { // one night with nothing random; same rules as the iPad's -parity
+if (process.argv.includes('--parity')) { // deterministic replay of one night with no randomness
   const t0 = 1e12; let T = t0; Date.now = () => T;
   const src0 = JSON.parse(fs.readFileSync(input, 'utf8'));
   const S = { id: 'p', date: t0, results: [], tournament: null,

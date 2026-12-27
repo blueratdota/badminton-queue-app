@@ -1,20 +1,20 @@
 # Shuttle Queue: how the app works
 
-The rules the iPad app and the web version follow, as of Oct 27, 2026. Both are kept in sync.
+The rules the Shuttle Queue web app follows.
 
 ---
 
 ## 1. Sessions, courts and players
 
-- **Appearance:** both apps use the Hampashers logo with cyan accents, navy details and silver-neutral surfaces. Playing courts are deep red; ready courts are cyan. Red warnings and gold/orange singles and awards keep their meanings. Light, dark and system appearance remain available.
-- **Main menu:** the app opens on **Create New Session**, **All Players**, the **Live Sessions** (several can run at once) and **Past Sessions** (ended ones). Tap a session to open its dashboard (courts, Up Next and the queue); its back button returns to the menu. Long-press a session (or use its buttons on the web) to delete it, or to reopen a past one.
+- **Appearance:** the app uses the Hampashers logo with cyan accents, navy details and silver-neutral surfaces. Playing courts are deep red; ready courts are cyan. Red warnings and gold/orange singles and awards keep their meanings. Light, dark and system appearance remain available.
+- **Main menu:** the app opens on **Create New Session**, **All Players**, the **Live Sessions** (several can run at once) and **Past Sessions** (ended ones). Tap a session to open its dashboard (courts, Up Next and the queue); its back button returns to the menu. Use a session's buttons to delete it, or to reopen a past one.
 - **Create New Session:** a name (blank shows the date), the number of courts (all doubles, changeable per court), the planned length in hours, and the players: **Copy Players from a Session** checks everyone from that session, and anyone can be checked or unchecked from the list of all players. Everyone starts as not here. Locked teammates carry over when both partners come from the copied session. Game counts start at zero, ratings carry over (latest rating).
-- **Dashboard layout:** The iPad dashboard adapts to both available width and text size. At standard text sizes, iPad mini portrait keeps courts beside the queue and landscape fits two court columns when there is room. At larger text sizes, portrait switches to **Courts / Queue** tabs; wider layouts retain a larger queue panel and fewer, wider court columns as needed. Player names wrap at full text size, arrival rows put levels below names and keep **Here** on one line, and queue guidance expands under **Queue rules**. The toolbar uses **Start All** at larger text sizes. The web app also works on phones and laptops: narrow screens use **Courts / Queue** tabs, and wider screens show both together. Court cards show **Playing**, **Ready** or **Waiting** (ended sessions show **Ended**), with full-contrast player names. Courts in play have a deep red surface; ready courts use cyan. The text label and game timer also distinguish active games. **Start Ready Courts** starts the displayed lineups. The sidebar's **After this game · projected** lineups are estimates for busy courts; ready lineups appear on their court cards. Tournament Up Next remains in the sidebar.
+- **Dashboard layout:** the dashboard adapts across phones, tablets, and laptops: narrow screens use **Courts / Queue** tabs, and wider screens show courts beside the queue. Court cards show **Playing**, **Ready** or **Waiting** (ended sessions show **Ended**), with full-contrast player names. Courts in play have a deep red surface; ready courts use cyan. The text label and game timer also distinguish active games. **Start Ready Courts** starts the displayed lineups. The sidebar's **After this game · projected** lineups are estimates for busy courts; ready lineups appear on their court cards. Tournament Up Next remains in the sidebar.
 - **Shuttle animation:** playing courts keep the animated shuttlecock, its shadow and flight arc. Each court has its own rally speed (0.9–1.55 seconds per shot) with varied landing positions and arc heights on each shot. Redrawing keeps its flight continuous. Reduce Motion hides the animation.
 - **Inside a session:** Standings (trophy), Session Players (person-plus menu) and **Session Settings** (⚙︎) belong to that session only.
-- **Session Settings**, top to bottom: **Session** (name, length, time left); **Mode** (Queue or Tournament); **Matching** (queue mode: How Matching Works, 3 levels to avoid repeats, Late arrivals catch up); **Lineups** (Locked Teammates, Scheduled Matches); **Courts** (count and Add Court); **This iPad** (Appearance and the install's expiry; applies to every session; web: **This device**, with Appearance and Export/Import Data Code); then **End Session** (or **Reopen Session** when ended) and **Delete Session** last.
-- **Web club admin home:** **Session Settings** lists live and past sessions and provides club sharing and admin access controls. **Change Admin Password** requires the current password and changes the club’s admin sign-in for every session. Player links stay the same.
-- **Export Data / Import Data:** transfer all sessions, players, levels, results, locked teammates, courts, tournaments and scheduled matches using one copyable text code. Choose **Copy Code**, send the text to the other device, and paste it into **Import Data** there; no file is needed. On iPad, both actions are in **Home → Data**; on the web they are in Session Settings → This device. Matching session IDs are replaced; other sessions are kept. Player lists include present, absent and sitting-out players, with their levels (older decimal ratings transfer unchanged and read as their nearest level). Invalid or incomplete codes leave existing data untouched. Dates and team fields are converted between iPad and web; old web JSON can also be pasted. This is a snapshot, not automatic sync.
+- **Session Settings**, top to bottom: **Session** (name, length, time left); **Mode** (Queue or Tournament); **Matching** (queue mode: How Matching Works, 3 levels to avoid repeats, Late arrivals catch up); **Lineups** (Locked Teammates, Scheduled Matches); **Courts** (count and Add Court); **This device** (Appearance and Export/Import Data Code; applies to every session); then **End Session** (or **Reopen Session** when ended) and **Delete Session** last.
+- **Club admin home:** **Session Settings** lists live and past sessions and provides club sharing and admin access controls. **Change Admin Password** requires the current password and changes the club’s admin sign-in for every session. Player links stay the same.
+- **Export Data / Import Data:** transfer all sessions, players, levels, results, locked teammates, courts, tournaments and scheduled matches using one copyable text code. Choose **Copy Code**, send the text to the other device, and paste it into **Import Data** there; no file is needed. Both actions are in **Session Settings → This device**. Matching session IDs are replaced; other sessions are kept. Player lists include present, absent and sitting-out players, with their levels (older decimal ratings transfer unchanged and read as their nearest level). Invalid or incomplete codes leave existing data untouched. Legacy export JSON can also be pasted. This is a snapshot, not automatic sync.
 - **Session:** one night of play. It keeps its own players, courts, results and (optionally) a tournament.
   - **Length:** once the first game starts, the queue panel shows "until 9:30 PM · 1 hr, 20 min left" (on the menu too). It's a reminder only; nothing stops at the end.
   - **End Session** closes it: games still on court are cancelled (the confirmation says how many, so they can be finished first), and it moves to Past Sessions marked "Ended" with the time. An ended session can be opened to see its standings and history; Start and Fill are off until it's reopened.
@@ -37,7 +37,6 @@ The rules the iPad app and the web version follow, as of Oct 27, 2026. Both are 
   - Catch Up / Stop Catching Up (always shown; switches Catch Up on or off for this player, overriding the session's Late arrivals catch up; see §2)
   - Remove from Session (asks for confirmation)
 - **Appearance** (Settings): System, Light or Dark.
-- **This iPad copy** (Settings, iPad only): how many days are left before the installed copy must be reinstalled from Xcode, read from its signing profile (7 days on a free developer account).
 
 ## 2. The queue: who plays next
 
@@ -75,14 +74,13 @@ Credit only affects queue order. Standings and game counts show games actually p
 
 ## 4. Up Next
 
-- **Up Next lists every court.** Each shows its name and format, plus "after this game" if it's still playing. (Web: see "Projected games" below.)
+- **Up Next lists every court.** Open courts show their actual next game on the court card; busy courts use **Projected games** below.
 - **Each game is on three lines:** Team 1, a red **VS**, then Team 2.
 - **A court that can't be filled** shows "Waiting for available players".
 - **Open courts show their actual next game.** It's the same one the court preview shows and Start uses.
-- **Busy courts show a best guess** from who's waiting now. Players coming off other courts can change it. (iPad; the web uses projected games.)
 - **Every open court gets its own game,** and nobody is picked for two courts.
 
-### Projected games (web)
+### Projected games
 
 - **One projected game per busy court, in order:** "Next free court", "Second free court" and so on. Each goes to whichever court frees up first, so a court finishing early doesn't reshuffle the names.
 - **Players coming off court are included.** The app plays the night forward: courts finish, and each freed court starts its next game through the normal matching. A player who would be called straight back (a small roster, say 12 players on 2 courts) is named.
@@ -183,18 +181,16 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 
 ## 11. Standings
 
-- **Ranked by win percentage on web and Score on iPad**, **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
-- **Web rankings** compare exact win percentages, then total wins, then average opponent difficulty, highest first. A 5–5 player outranks a 4–4 player. Players tied on all three share the same place, and the next place advances by one (1, 1, 2).
+- **Ranked by win percentage**, **among players with enough games**: at least three quarters of the session's typical night (75% of the median games played, rounded up; today's Oct 19 night: median 9, so 7). Only ranked players can be on the podium. Players with fewer games (late arrivals, early leavers) are listed under **Not ranked · played under N**, then anyone who hasn't played. Without this, two players who won all 4 of their games and left topped a night where most played 9–11.
+- **Rankings** compare exact win percentages, then total wins, then average opponent difficulty, highest first. A 5–5 player outranks a 4–4 player. Players tied on all three share the same place, and the next place advances by one (1, 1, 2).
 - **Diff %** averages the predicted chance of losing each completed game. The prediction compares the player’s own level with the opposing side’s average level. Equal levels give 50%. Stronger opponents increase difficulty. The display rounds difficulty to one decimal.
-- **iPad Score** remains (wins + 2) ÷ (games + 4) × 100.
 - Cancelled games and game duration do not affect standings.
-- **Podium:** the top 3 places (with at least one win; a shared place puts everyone on the same step), shown 2nd · 1st · 3rd. On web, gold, silver and bronze trophy cups sit on steps in front of a teal badminton court. The standings screenshot uses the same trophies.
+- **Podium:** the top 3 places (with at least one win; a shared place puts everyone on the same step), shown 2nd · 1st · 3rd. Gold, silver and bronze trophy cups sit on steps in front of a teal badminton court. The standings screenshot uses the same trophies.
 - **The list** shows each player's rank, in gold, silver and bronze for the top 3; anyone yet to play has no rank.
-- **Columns:** Won, Lost, Played, Win % (rounded) and Diff % (Score on iPad).
+- **Columns:** Won, Lost, Played, Win % (rounded) and Diff %.
 - **Match History** lists every game with court, time, length and winner. Tap a game to edit it (see Finish Game above).
-- **Standings open full screen.** The web app explains the ranking order. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
-- **Generate Screenshot (web):** the camera icon at the top left of Standings makes one full-length image with the session title, podium and every standings row, including Not ranked, in a light look whatever the screen. Preview it, then **Share** (where the browser supports it) or **Save Image**.
-- **Generate Screenshot (iPad)** (camera) creates one full-length image with the session title, podium and every standings row, including Not ranked. Preview it, then use **Save to Photos** to add the full image to the photo library, or **Share** to send it. The app asks only for permission to add photos and confirms when saving succeeds; if permission is denied, it explains how to allow it in Settings. The export uses a readable light appearance and standard text size, independent of the iPad’s display settings.
+- **Standings open full screen.** The screen explains the ranking order. **Not ranked** explains that ranking requires 75% of the median games played, rounded up, and shows the game count required for this session.
+- **Generate Screenshot:** the camera icon at the top left of Standings makes one full-length image with the session title, podium and every standings row, including Not ranked, in a light look whatever the screen. Preview it, then **Share** (where the browser supports it) or **Save Image**.
 
 ## 12. Tournament mode
 
@@ -236,8 +232,8 @@ Queue matching is **Auto**. The Equal Skill and Balanced Skill modes are **hidde
 | Locked teammates | opponents' level total 1 below through 3 above the pair's; release after 30 minutes only; three-win cooldown retained |
 | Win chance from levels | about 2½ levels apart for a ~90% favourite (`levelSpread` 2.5); used for simulated winners and level checks |
 | Level checks | last 40 games since the level was set (`levelWindow`); at least 30 games in 2+ sessions (`levelMinGames`, `levelMinSessions`); 8 more / fewer wins than expected (`promoteMargin`, `demoteMargin`); 3 wins against higher levels to move up (`promoteHigherWins`); Not yet: 10 more games (`snoozeGames`) |
-| Standings difficulty (web) | Predicted loss probability from the level gap (`SPREAD` 2) |
-| Projected games (web) | one per busy court; one play-forward per busy court (each first to finish once, the rest in start order) |
+| Standings difficulty | Predicted loss probability from the level gap (`SPREAD` 2) |
+| Projected games | one per busy court; one play-forward per busy court (each first to finish once, the rest in start order) |
 | Shuttle animation (visual only) | each court: 0.9–1.55 seconds per shot; varied landing points and arc height; hidden with Reduce Motion |
 
 

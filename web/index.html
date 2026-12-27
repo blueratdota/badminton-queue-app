@@ -2790,7 +2790,7 @@ function renderModal() {
         `Shareable URL: <b>hampashers.web.app/club/${esc(slug || 'your-club')}</b>`)}
       ${section('Admin Password', `<div class="row-cell"><input class="field" id="ccPass" type="password" placeholder="Admin password (min 6 characters)" autocomplete="new-password" value="${esc(m.password)}" aria-label="Admin password"></div>
         <div class="row-cell"><input class="field" id="ccConfirm" type="password" placeholder="Confirm admin password" autocomplete="new-password" value="${esc(m.confirm)}" aria-label="Confirm admin password"></div>`,
-        'Anyone can view your club live as a Player. Only people with this password can enter as Admin (on web or iPad).')}
+        'Anyone can view your club live as a Player. Only people with this password can enter as Admin.')}
       ${m.error ? `<p class="sec-f warnf" role="alert">${esc(m.error)}</p>` : ''}
       <button type="submit" hidden></button>
     </form>`, { right: { label: m.busy ? 'Creating…' : 'Create Club', act: 'submitCreateClub', id: 'createClubGo', disabled: m.busy || !valid } });
