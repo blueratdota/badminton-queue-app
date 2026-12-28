@@ -190,7 +190,7 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 .row-cell+.row-cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--sep)}
 .split{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .btnrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-@media (hover:hover){.btnrow:hover{background:var(--fill)}}
+@media (hover:hover){.btnrow:not(:disabled):hover{background:var(--fill)}}
 .btnrow.accent{color:var(--accent-ink)}
 .btnrow:disabled{color:var(--label3);cursor:default}
 .row-cell select:disabled{color:var(--label3);cursor:default}
@@ -205,6 +205,11 @@ table.how{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}tab
 
 /* up next */
 .up{display:grid;gap:2px}
+.up-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.up-head .fmt{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
+.up-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:99px;background:var(--tint);color:var(--accent-ink);font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.up-edit{border:0;border-radius:99px;background:var(--tint);color:var(--accent-ink);padding:4px 10px;font:600 12px var(--font);cursor:pointer;flex:none;line-height:1.2}
+@media (hover:hover){.up-edit:hover{filter:brightness(1.08)}}
 .fmt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
 .fmt.singles{color:var(--singles)}
 .fmt.doubles{color:var(--accent-ink)}
@@ -764,6 +769,7 @@ function deleteEverywhere(name) {
       if (c.manual) c.manual = c.manual.map(id => gone.has(id) ? null : id);
     }
     if (x.scheduled) x.scheduled = x.scheduled.filter(r => ![...r.a, ...r.b].some(id => gone.has(id)));
+    if (x.nextGames) { x.nextGames = x.nextGames.filter(g => ![...g.a, ...g.b].some(id => gone.has(id))); if (!x.nextGames.length) delete x.nextGames; }
     changed.push(x);
   }
   return changed;
@@ -1406,12 +1412,12 @@ function validPlan(c) {
 // would come straight back are named. A game that comes out the same whichever court finishes first is settled into
 // S.nextGames and kept until it starts or one of its players can't play; one that differs shows "Ana / Eli".
 let projecting = false; // true while playing the night forward on a copy, so the copy doesn't project again
-/** A settled game that can still be played: everyone here, not sitting out, able to play this format and within the rules. */
+/** A settled game that can still be played: everyone here, not sitting out, able to play this format and within the rules (manual overrides level/rematch limits). */
 function nextGameValid(g) {
   const ids = [...g.a, ...g.b];
   return ids.length === NEED[g.format] && new Set(ids).size === ids.length
     && ids.every(id => { const p = P(id); return p && !p.paused && !p.away && (p.pref === 'any' || p.pref === g.format); })
-    && skillRangeAllowed(ids) && automaticMatchupAllowed(g.a, g.b);
+    && (g.manual || (skillRangeAllowed(ids) && automaticMatchupAllowed(g.a, g.b)));
 }
 /** The settled games still standing, in order, nobody in two of them. */
 function storedNext() {
@@ -1433,11 +1439,11 @@ function playForward(order) {
     for (const c of S.courts) if (!c.match) { const p = nextPairing(c); if (p) fill(c.id, p); }
     const made = [];
     for (const id of order) {
-      t += 10; finish(id, 0);
+      t += 10; const promoted = finish(id, 0);
       const c = courtById(id), p = nextPairing(c);
       if (!p) continue;
       fill(id, p);
-      if (c.match && !p.settled) made.push({ format: c.format, a: [...c.match.a], b: [...c.match.b], note: p.note || null });
+      if (c.match && !p.settled && !promoted) made.push({ format: c.format, a: [...c.match.a], b: [...c.match.b], note: p.note || null });
     }
     return made;
   } finally { S = real; memo = realMemo; projecting = false; Date.now = realNow; }
@@ -1456,7 +1462,7 @@ function projectedGames(settled) {
 }
 function projectedFresh(settled) {
   const busy = S.courts.filter(c => c.match).sort((x, y) => x.match.start - y.match.start);
-  const out = settled.slice(0, busy.length).map(g => ({ format: g.format, a: players(g.a), b: players(g.b), court: null, alts: {}, projected: true, note: g.note || null }));
+  const out = settled.slice(0, busy.length).map(g => ({ format: g.format, a: players(g.a), b: players(g.b), court: null, alts: {}, projected: true, note: g.note || null, ...(g.manual ? { manual: true } : {}) }));
   if (projecting || out.length >= busy.length) return out;
   const runs = busy.map(first => playForward([first.id, ...busy.filter(c => c !== first).map(c => c.id)]));
   for (let k = 0; out.length < busy.length; k++) {
@@ -1488,6 +1494,85 @@ function settleNext() {
   // Settling only fixes games that came out the same in every play-forward, so playing forward again gives this same list.
   projCache = { key: JSON.stringify([S, storedNext()]), out: proj };
 }
+/** Splits storedNext() into settled games already shown on open courts and those queued for after busy courts finish. */
+function openUsedNextGames() {
+  const settled = S.tournament ? [] : storedNext(), used = new Set();
+  const line = queue().map(p => p.id);
+  const rank = f => { const e = eligible(f)[0]; return e ? line.indexOf(e.id) : Infinity; };
+  const open = S.courts.map((c, i) => ({ c, i })).filter(x => !x.c.match)
+    .sort((x, y) => cmp([rank(x.c.format), x.i], [rank(y.c.format), y.i])).map(x => x.c);
+  const taken = new Set(open.flatMap(c => { const pl = validPlan(c); return [...(pl ? [...pl.a, ...pl.b] : []), ...(manualSlots(c) || []).filter(Boolean)]; }));
+  const reservation = scheduledReservation();
+  const reserved = new Set(reservation ? [...reservation.a, ...reservation.b] : []);
+  const free = onCourt();
+  const scheduledCourt = reservation && ![...reserved].some(id => free.has(id) || taken.has(id))
+    ? open.find(c => c.format === reservation.format && !c.manual && !validPlan(c) && (!reservation.assignedCourt || c.id === reservation.assignedCourt)) : null;
+  reserved.forEach(id => taken.add(id));
+  for (const c of open) {
+    if (manualSlots(c) || validPlan(c) || scheduledCourt?.id === c.id) continue;
+    const waiting = new Set(eligible(c.format).map(x => x.id));
+    const g = settled.find(x => !used.has(x) && !x.manual && x.format === c.format && [...x.a, ...x.b].every(id => waiting.has(id) && !taken.has(id)));
+    if (g) { used.add(g); [...g.a, ...g.b].forEach(id => taken.add(id)); }
+  }
+  return { settled, used, afterOpen: settled.filter(g => !used.has(g)) };
+}
+/** Manually sets projected slot `slot` (0 = Next free court, ...) to an exact lineup; overrides automatic matching rules. */
+function setManualNext(slot, format, a, b) {
+  if (S.ended != null || S.tournament) return false;
+  const ids = [...a, ...b];
+  if (!NEED[format] || a.length !== NEED[format] / 2 || b.length !== a.length || new Set(ids).size !== NEED[format]) return false;
+  const entry = { format, a: [...a], b: [...b], manual: true };
+  if (!nextGameValid(entry)) return false;
+  const { settled, used, afterOpen } = openUsedNextGames();
+  const conflict = g => [...g.a, ...g.b].some(id => ids.includes(id));
+  const prefix = settled.filter(g => used.has(g) && !conflict(g));
+  const before = afterOpen.slice(0, slot).filter(g => !conflict(g));
+  const after = afterOpen.slice(slot + 1).filter(g => g.manual && !conflict(g));
+  S.nextGames = [...prefix, ...before, entry, ...after];
+  settleNext();
+  return true;
+}
+/** Clears a manually set projected slot back to automatic projection. */
+function clearManualNext(slot) {
+  if (S.ended != null || S.tournament) return;
+  const { settled, used, afterOpen } = openUsedNextGames();
+  if (!afterOpen[slot]?.manual) return;
+  const prefix = settled.filter(g => used.has(g));
+  const before = afterOpen.slice(0, slot);
+  const after = afterOpen.slice(slot + 1).filter(g => g.manual);
+  const next = [...prefix, ...before, ...after];
+  if (next.length) S.nextGames = next; else delete S.nextGames;
+  settleNext();
+}
+/** Moves the next ready manual game into a newly freed court's manual slots, keeping earlier automatic settled games ahead of it. */
+function promoteManualNext(c) {
+  if (!c || c.match || c.manual || S.tournament || S.ended != null || scheduledOnCourt(c.id)) return false;
+  const settled = storedNext();
+  if (!settled.length) return false;
+  const waiting = new Set(eligible(c.format).map(p => p.id));
+  const taken = new Set([
+    ...scheduledLockedPlayers(),
+    ...S.courts.filter(o => o.id !== c.id && !o.match).flatMap(o => {
+      const pl = validPlan(o);
+      return [...(pl ? [...pl.a, ...pl.b] : []), ...(manualSlots(o) || []).filter(Boolean)];
+    })
+  ]);
+  let otherOpen = S.courts.filter(o => o.id !== c.id && !o.match && !o.manual && !validPlan(o) && !scheduledOnCourt(o.id) && o.format === c.format).length;
+  for (const g of settled) {
+    if (g.format !== c.format) continue;
+    const ids = [...g.a, ...g.b];
+    if (!ids.every(id => waiting.has(id) && !taken.has(id))) continue;
+    if (!g.manual) {
+      if (otherOpen > 0) { otherOpen--; ids.forEach(id => taken.add(id)); continue; }
+      return false;
+    }
+    S.nextGames = (S.nextGames || []).filter(x => x !== g);
+    if (!S.nextGames.length) delete S.nextGames;
+    c.manual = ids; c.plan = null; c.locked = null; c.shuffles = 0;
+    return true;
+  }
+  return false;
+}
 /** A game for every open court (nobody booked twice); the format whose next player is furthest up the line picks first.
     Then the projected games after the ones on court. */
 function queueUpNext() {
@@ -1518,7 +1603,7 @@ function queueUpNext() {
     if (pl) { out.push({ format: c.format, a: players(pl.a), b: players(pl.b), court: c.id, options: 2 }); continue; }
     if (scheduledCourt?.id===c.id) { out.push({format:c.format,a:players(reservation.a),b:players(reservation.b),court:c.id,options:1,note:'Scheduled',scheduled:reservation.id}); continue; }
     const waiting = new Set(eligible(c.format).map(x => x.id));
-    const g = settled.find(g => !used.has(g) && g.format === c.format && [...g.a, ...g.b].every(id => waiting.has(id) && !taken.has(id)));
+    const g = settled.find(g => !used.has(g) && !g.manual && g.format === c.format && [...g.a, ...g.b].every(id => waiting.has(id) && !taken.has(id)));
     if (g) {
       used.add(g); [...g.a, ...g.b].forEach(id => { taken.add(id); booked.add(id); });
       out.push({ format: c.format, a: players(g.a), b: players(g.b), court: c.id, options: 2, settled: true, note: g.note || null, ...(g.a.length === 2 && !rematchAllowed(g.a, g.b) ? { rematchFallback: true } : {}) }); continue;
@@ -1753,8 +1838,10 @@ function finish(cid, winner) {
   c.match = null;
   if (winner != null) { const target = catchUpTarget(); for (const p of S.players) if (p.catchUp === true && played(p.id) >= target) delete p.catchUp; } // Catch Up switches itself off at the average; a session-driven late arrival stops by reaching it
   refreshSchedule();
-  if (winner != null) c.manual = null; // a finished game ends manual mode; a cancelled one keeps the lineup, like Undo Start
+  let promoted = false;
+  if (winner != null) { c.manual = null; promoted = promoteManualNext(c); if (promoted) refreshSchedule(); } // a finished game ends manual mode (and promotes any manual next game); a cancelled one keeps the lineup, like Undo Start
   settleNext();
+  return promoted;
 }
 /** End Session: games still on court are cancelled, then the session is marked ended. */
 function endSession() { for (const c of S.courts) if (c.match) finish(c.id, null); S.ended = Date.now(); normalizeEnd(); refreshSchedule(); }
@@ -2365,15 +2452,24 @@ function homeView() {
 }
 
 function sidePanel() {
+  const ro = isReadOnly();
   const t = S.tournament, next = upNext();
   let up = '';
   if (t) { if (next.length) up = section('Up Next', next.map(p => upRow(t.matches[p.match].label, p.format, p)).join('')); }
   else if (S.courts.some(c => c.match)) {
-    const proj = next.filter(p => p.projected), n = S.courts.filter(c => c.match).length;
+    const busy = S.courts.filter(c => c.match).sort((x, y) => x.match.start - y.match.start);
+    const proj = next.filter(p => p.projected), n = busy.length;
     const alts = proj.some(p => Object.keys(p.alts).length);
-    up = section('After these games · projected', Array.from({ length: n }, (_, i) =>
-      upRow(`${NEXT_FREE[i] || `Court free #${i + 1}`} · ${proj[i]?.format || 'doubles'}`, proj[i]?.format || 'doubles', proj[i])).join(''),
-      alts ? '(A / B): whoever finishes first plays.' : '');
+    const canEdit = !ro && S.ended == null;
+    const { afterOpen } = canEdit ? openUsedNextGames() : { afterOpen: [] };
+    const foot = [
+      ...(alts ? ['(A / B): whoever finishes first plays.'] : []),
+      ...(canEdit ? ['Tap Set to choose the next players by hand.'] : []),
+    ].join(' ');
+    up = section('After these games · projected', Array.from({ length: n }, (_, i) => {
+      const f = proj[i]?.format || busy[i]?.format || 'doubles';
+      return upRow(`${NEXT_FREE[i] || `Court free #${i + 1}`} · ${f}`, f, proj[i], canEdit ? { slot: i, editable: i <= afterOpen.length } : null);
+    }).join(''), foot);
   }
   const ends = S.ended == null && endsAt() ? section('', `<div class="row-cell strong">${esc(lengthLabel(S))}</div>`) : '';
   return ends + (up ? `<div class="projected">${up}</div>` : '') + (t ? tournamentSections(t) : queueSection());
@@ -2383,8 +2479,15 @@ const NEXT_FREE = ['Next free court', 'Second free court', 'Third free court', '
 /** A projected name: the player, or "Ana / Eli" when whoever finishes first plays. */
 const projName = (p, x) => { const alt = ((p.alts || {})[x.id] || []).map(id => (P(id) || { name: 'Removed player' }).name); return alt.length ? `(${[x.name, ...alt].join(' / ')})` : x.name; };
 /** One projected game, with neutral separators. */
-function upRow(label, f, p) {
-  return `<div class="row-cell up"><span class="fmt ${f}">${esc(label)}</span>${p
+function upRow(label, f, p, opt) {
+  const tag = p?.manual ? `<span class="up-tag">By hand</span>` : '';
+  const edit = opt?.editable
+    ? `<button class="up-edit" data-act="nextManualPick" data-slot="${opt.slot}" aria-label="${p?.manual ? 'Edit' : 'Set'} players for ${esc(label)}">${p?.manual ? 'Edit' : 'Set'}</button>`
+    : '';
+  const head = edit || tag
+    ? `<div class="up-head"><span class="fmt ${f}">${esc(label)}${tag}</span>${edit}</div>`
+    : `<span class="fmt ${f}">${esc(label)}</span>`;
+  return `<div class="row-cell up">${head}${p
     ? `<b>${esc(p.a.map(x => projName(p, x)).join(' & '))}</b><span class="vs">VS</span><b>${esc(p.b.map(x => projName(p, x)).join(' & '))}</b>`
     : `<span class="muted small">${waitingMessage(f)}</span>`}</div>`;
 }
@@ -2574,7 +2677,7 @@ const HOW = {
     '**Win streak (🔥, 3 wins in a row):** a player can also be matched **one level up**, counted at that level for the level cap and team balance. One loss ends it.'],
   allModes: ["Teams aim for averages within about one level; if that's impossible, the fairest split.",
     "The exact same teams don't face each other twice in a row. When rest, game counts and balance tie, prefer a different group of four.",
-    'Locked teammates stay together, within the session’s level cap. Choose Players and Scheduled Matches override the automatic picks.'],
+    'Locked teammates stay together, within the session’s level cap. Choose Players and Set (on projected games) override the automatic picks.'],
   ratings: ['Seven levels: **Low beginner, High beginner, Low interm, High interm, Low adv, High adv, Pro**.',
     "You set each player's level. Wins and losses never change it.",
     '🔥 3+ wins in a row and 🧊 3+ losses in a row are display only; they never change matching.',
@@ -2948,6 +3051,49 @@ function renderModal() {
       + section('', `<button class="row-cell btnrow accent" data-act="manualOff" data-id="${c.id}">Back to Automatic</button>`,
         `Players waiting, in queue order. ${esc(c.name)} won't shuffle these players. It goes back to automatic when the game finishes.`),
       { left: null, right: { label: 'Done', act: 'close' } });
+  } else if (m.type === 'nextManual') {
+    // Manually set the next set of players for an upcoming free court while games are in progress.
+    const f = m.format || 'doubles', slots = m.slots || Array(NEED[f]).fill(''), half = slots.length / 2, singles = f === 'singles';
+    const { afterOpen } = openUsedNextGames();
+    const otherManual = new Set(afterOpen.filter((g, idx) => idx !== m.slot && g.manual).flatMap(g => [...g.a, ...g.b]));
+    const locked = scheduledLockedPlayers();
+    const courtOf = new Map();
+    for (const c of S.courts) if (c.match) for (const pid of [...c.match.a, ...c.match.b]) courtOf.set(pid, c.name);
+    const queuedOn = new Map();
+    for (const c of S.courts) {
+      if (c.match) continue;
+      const ms = manualSlots(c);
+      if (ms) { for (const pid of ms) if (pid && !queuedOn.has(pid)) queuedOn.set(pid, c.name); continue; }
+      const pair = drawn[c.id] !== undefined ? drawn[c.id] : nextPairing(c);
+      if (pair) for (const x of [...pair.a, ...pair.b]) if (!queuedOn.has(x.id)) queuedOn.set(x.id, c.name);
+    }
+    const canPick = p => !p.paused && !p.away && (p.pref === 'any' || p.pref === f) && !otherManual.has(p.id) && !locked.has(p.id);
+    const waitingPool = queue().filter(canPick);
+    const playingPool = S.courts.filter(c => c.match).flatMap(c => [...c.match.a, ...c.match.b].map(P).filter(Boolean)).filter(canPick);
+    const validIds = new Set([...waitingPool, ...playingPool].map(p => p.id));
+    const pickSlot = k => {
+      const avail = p => p.id === slots[k] || !slots.includes(p.id);
+      const wOpts = waitingPool.filter(avail).map(p => `<option value="${p.id}" ${p.id === slots[k] ? 'selected' : ''}>${esc(p.name)} · ${played(p.id)} played${queuedOn.has(p.id) ? ' · next on ' + esc(queuedOn.get(p.id)) : ''}</option>`).join('');
+      const pOpts = playingPool.filter(avail).map(p => `<option value="${p.id}" ${p.id === slots[k] ? 'selected' : ''}>${esc(p.name)} · playing on ${esc(courtOf.get(p.id))}</option>`).join('');
+      const opts = (wOpts ? `<optgroup label="Waiting">${wOpts}</optgroup>` : '') + (pOpts ? `<optgroup label="Playing now">${pOpts}</optgroup>` : '');
+      return `<label class="row-cell split" for="nextSlot${k}"><span>${singles ? (k ? 'Opponent' : 'Player') : 'Player ' + (k % half + 1)}</span><select id="nextSlot${k}" data-next-slot="${k}"><option value="">Choose</option>${opts}</select></label>`;
+    };
+    const side = n => [...Array(half).keys()].map(i => pickSlot(n * half + i)).join('');
+    const formats = [...new Set(S.courts.map(c => c.format))];
+    const fmtSec = formats.length > 1 ? section('Format', `<div class="row-cell"><div class="seg">${['singles', 'doubles'].map(x => `<button data-act="nextManualFormat" data-f="${x}" aria-pressed="${f === x}">${cap(x)}</button>`).join('')}</div></div>`) : '';
+    const ready = slots.length === NEED[f] && slots.every(pid => pid && validIds.has(pid)) && new Set(slots).size === NEED[f];
+    const hasAny = slots.some(Boolean);
+    const titleLabel = NEXT_FREE[m.slot] || `Court free #${m.slot + 1}`;
+    const note = `Overrides level limits, locks and rematch rules. Moves onto the first free ${f} court once all players are available.`;
+    const actions = [
+      ...(hasAny ? [`<button class="row-cell btnrow" data-act="nextManualClearSlots">Clear Choices</button>`] : []),
+      ...(m.wasManual ? [`<button class="row-cell btnrow accent" data-act="nextManualOff">Back to Automatic</button>`] : []),
+    ].join('');
+    html = sheet(`Set Next · ${titleLabel}`,
+      fmtSec
+      + (singles ? section('', side(0) + side(1)) : section('Team A', side(0)) + section('Team B', side(1)))
+      + (actions ? section('', actions, note) : `<p class="sec-f">${note}</p>`),
+      { left: { label: 'Cancel', act: 'close' }, right: { label: 'Save', act: 'nextManualSave', disabled: !ready } });
   } else if (m.type === 'replace') {
     const out = P(m.out), c = courtById(m.court);
     const all = replacements(m.out, m.court);
@@ -3057,7 +3203,7 @@ function renderModal() {
       + `<div class="row-cell split"><span>Late arrivals catch up</span><span class="seg small" role="group" aria-label="Late arrivals catch up"><button data-act="lateCatchUp" data-v="" aria-pressed="${!S.lateCatchUp}">Off</button><button data-act="lateCatchUp" data-v="1" aria-pressed="${!!S.lateCatchUp}">On</button></span></div>`,
       matchingHelp() + " Late arrivals catch up: everyone who arrived 30+ minutes after the first game goes ahead of the line until they reach the night's average; switch it off for one player from their menu.") : '';
     const lineups = section('Lineups', `<button class="row-cell btnrow accent" data-act="open" data-modal="locks">${ic('lock')}Locked Teammates</button>
-        <button class="row-cell btnrow accent" data-act="open" data-modal="scheduled">Scheduled Matches</button>`);
+        <button class="row-cell btnrow split" disabled aria-disabled="true"><span>Scheduled Matches</span><span class="small">Paused</span></button>`);
     const courtsSec = section('Courts', `<div class="row-cell split"><span>Courts</span><span class="muted num">${S.courts.length}</span></div>
         <button class="row-cell btnrow accent" data-act="addCourt">${ic('plusRect')}Add Court</button>`);
     const device = section('This device', `<div class="row-cell"><div class="seg" role="group" aria-label="Appearance">${['system', 'light', 'dark'].map(v =>
@@ -3649,6 +3795,7 @@ document.addEventListener('click', e => {
     }
     case 'open': {
       const type = b.dataset.modal;
+      if (type === 'scheduled') return;
       if (isReadOnly() && !READ_ONLY_MODALS.has(type)) return;
       if (type === 'clubSessionSettings') { if (!isClubAdmin()) return; modalPastPage = 0; return openModal({ type }); }
       if (type === 'changeAdminPassword') {
@@ -3720,6 +3867,26 @@ document.addEventListener('click', e => {
     }
     case 'manualPick': { const c = courtById(id); if (!c || c.match) return; if (!c.manual) { setManual(id, true); save(); } return openModal({ type: 'manual', court: id }); }
     case 'manualOff': setManual(id, false); if (m?.type === 'manual') { save(); return closeModal(); } break;
+    case 'nextManualPick': {
+      if (S.ended != null || S.tournament) return;
+      const slot = +b.dataset.slot;
+      const busy = S.courts.filter(c => c.match).sort((x, y) => x.match.start - y.match.start);
+      const proj = upNext().filter(p => p.projected);
+      const cur = proj[slot];
+      const f = cur?.format || busy[slot]?.format || 'doubles';
+      const slots = cur
+        ? [...cur.a, ...cur.b].map(x => (cur.alts?.[x.id]?.length ? '' : x.id))
+        : Array(NEED[f]).fill('');
+      return openModal({ type: 'nextManual', slot, format: f, slots, wasManual: !!cur?.manual });
+    }
+    case 'nextManualFormat': m.format = b.dataset.f; m.slots = Array(NEED[m.format]).fill(''); return renderModal();
+    case 'nextManualClearSlots': m.slots = Array(NEED[m.format]).fill(''); return renderModal();
+    case 'nextManualOff': clearManualNext(m.slot); save(); return closeModal();
+    case 'nextManualSave': {
+      const half = m.slots.length / 2;
+      if (!setManualNext(m.slot, m.format, m.slots.slice(0, half), m.slots.slice(half))) return;
+      save(); return closeModal();
+    }
     case 'lockNew': m.adding = true; m.a = m.b = ''; return renderModal();
     case 'lockBack': m.adding = false; return renderModal();
     case 'lockAdd': if (m.a && m.b) setLock(m.a, m.b); m.adding = false; save(); return renderModal();
@@ -3728,12 +3895,12 @@ document.addEventListener('click', e => {
     case 'undoStart': courtById(id).match = null; settleNext(); break;
     case 'setPref': P(id).pref = b.dataset.v; break;
     case 'front': { const p = P(id); p.readyAt = Math.min(...S.players.map(x => x.readyAt)) - 1000; p.first = true; break; }
-    case 'pause': { const p = P(id); p.paused = !p.paused; break; }
+    case 'pause': { const p = P(id); p.paused = !p.paused; settleNext(); break; }
     case 'catchUp': toggleCatchUp(id); break;
     case 'arrive': arrive(id); break;
-    case 'away': P(id).away = true; break;
+    case 'away': P(id).away = true; settleNext(); break;
     case 'askRemove': return openMenu('remove', id, rect);
-    case 'rm': S.players = S.players.filter(p => p.id !== id); break;
+    case 'rm': S.players = S.players.filter(p => p.id !== id); settleNext(); break;
     case 'edit': { const p = P(id); return openModal({ type: 'edit', id, skill: p.skill, name: p.name, pref: p.pref, paused: !!p.paused, present: !p.away }); }
     case 'editPref': m.pref = b.dataset.v; return renderModal();
     case 'saveEdit': return saveEdit();
@@ -3893,6 +4060,7 @@ document.addEventListener('input', e => {
   }
   if (e.target.id === 'addSkill') m.skill = +v;
   if (e.target.dataset.slot != null && ui.modal?.type === 'manual') { setSlot(ui.modal.court, +e.target.dataset.slot, v || null); save(); renderModal(); }
+  if (e.target.dataset.nextSlot != null && ui.modal?.type === 'nextManual') { m.slots[+e.target.dataset.nextSlot] = v; renderModal(); }
   if (e.target.id === 'lockA' || e.target.id === 'lockB') { m[e.target.id === 'lockA' ? 'a' : 'b'] = v; renderModal(); }
 });
 document.addEventListener('submit', e => {
@@ -4085,6 +4253,53 @@ function queueMatchingSelfCheck() {
     console.assert(S.nextGames?.[0] && key({ a: g.a.map(id => ({ id })), b: g.b.map(id => ({ id })) }) === key({ a: S.nextGames[0].a.map(id => ({ id })), b: S.nextGames[0].b.map(id => ({ id })) }), 'a newcomer does not bump a settled game');
     P(g.a[0]).paused = true; settleNext();
     console.assert(!(S.nextGames || []).some(x => x.a.includes(g.a[0]) || x.b.includes(g.a[0])), 'sitting out drops the settled game');
+    Date.now = realNow;
+  }
+  // Manual next games (After these games): override level limits, promote into manual mode when a court finishes, wait for on-court players, and revert cleanly.
+  {
+    const realNow = Date.now; let t = 2e6; Date.now = () => t;
+    const mk = (id, skill) => ({ id, name: id, skill, pref: 'any', paused: false, readyAt: t });
+    S = {
+      players: [
+        mk('A1', 3), mk('A2', 3), mk('A3', 3), mk('A4', 3),
+        mk('B1', 3), mk('B2', 3), mk('B3', 3), mk('B4', 3),
+        mk('W1', 1), mk('W2', 5), mk('W3', 3), mk('W4', 3),
+        mk('W5', 3), mk('W6', 3), mk('W7', 3), mk('W8', 3),
+      ],
+      courts: [court('C1', 'doubles'), court('C2', 'doubles')],
+      results: [], tournament: null,
+    };
+    fill(S.courts[0].id, { format: 'doubles', a: players(['A1', 'A2']), b: players(['A3', 'A4']) });
+    t += 1000;
+    fill(S.courts[1].id, { format: 'doubles', a: players(['B1', 'B2']), b: players(['B3', 'B4']) });
+    // Override level gap (W1=Low beginner, W2=Pro): persists and promotes to C1 when C1 finishes.
+    console.assert(setManualNext(0, 'doubles', ['W1', 'W2'], ['W3', 'W4']), 'manual next accepts players across any skill levels');
+    let proj = upNext().filter(p => p.projected);
+    console.assert(proj[0]?.manual && proj[0].a.map(p => p.id).join() === 'W1,W2' && proj[0].b.map(p => p.id).join() === 'W3,W4', 'manual next appears first in projected games');
+    t += 60000; finish(S.courts[0].id, 0);
+    console.assert(S.courts[0].manual?.join() === 'W1,W2,W3,W4', 'manual next promotes into the freed court manual slots');
+    const ready = nextPairing(S.courts[0]);
+    fill(S.courts[0].id, ready);
+    console.assert(S.courts[0].match && S.courts[0].match.a.join() === 'W1,W2' && S.courts[0].match.b.join() === 'W3,W4', 'promoted manual next starts cleanly despite level gap');
+    t += 60000; finish(S.courts[0].id, 0);
+    console.assert(S.courts[0].manual == null, 'finishing the promoted manual game returns the court to automatic');
+    // Manual next including a player currently playing on C2 waits for C2 even if C1 finishes first.
+    fill(S.courts[0].id, nextPairing(S.courts[0]));
+    const onC2 = S.courts[1].match.a[0];
+    const freeIds = queue().map(p => p.id).filter(id => id !== onC2);
+    console.assert(setManualNext(0, 'doubles', [freeIds[0], freeIds[1]], [freeIds[2], onC2]), 'manual next allows picking a player currently on court');
+    t += 60000; finish(S.courts[0].id, 0);
+    console.assert(!S.courts[0].manual && (S.nextGames || []).some(g => g.manual && g.b.includes(onC2)), 'manual next waits when one of its players is still on another court');
+    t += 60000; finish(S.courts[1].id, 0);
+    console.assert(S.courts[1].manual?.includes(onC2), 'manual next promotes onto the court once its on-court player finishes');
+    // Back to Automatic clears a manual next game.
+    fill(S.courts[0].id, nextPairing(S.courts[0]));
+    fill(S.courts[1].id, nextPairing(S.courts[1]));
+    const qIds = queue().map(p => p.id);
+    console.assert(setManualNext(0, 'doubles', [qIds[0], qIds[1]], [qIds[2], qIds[3]]), 'set manual next before clearing');
+    clearManualNext(0);
+    proj = upNext().filter(p => p.projected);
+    console.assert(!proj[0]?.manual && !(S.nextGames || []).some(g => g.manual), 'Back to Automatic clears the manual next game');
     Date.now = realNow;
   }
   // Standings use difficulty only after win rate and wins.

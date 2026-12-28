@@ -27,6 +27,13 @@ try {
   assert(page.courtCard(court).includes('court doubles playing'));
   assert(page.courtCard(court).includes('data-court="' + court.id + '"'));
   assert(page.sidePanel().includes('After these games'));
+  assert(page.sidePanel().includes('data-act="nextManualPick"'), 'projected games offer Set button to choose next players manually');
+  assert(page.setManualNext(0, 'doubles', ['preview-4', 'preview-5'], ['preview-6', 'preview-7']));
+  assert(page.sidePanel().includes('By hand') && page.sidePanel().includes('>Edit</button>'), 'manually set next game shows By hand and Edit');
+  page.ui.modal = { type: 'nextManual', slot: 0, format: 'doubles', slots: ['preview-4', 'preview-5', 'preview-6', 'preview-7'], wasManual: true };
+  page.renderModal();
+  page.clearManualNext(0);
+  assert(!page.sidePanel().includes('By hand'), 'clearing manual next game removes By hand badge');
   assert(page.queueSection().includes('Actions for'));
   session.hours = 3;
   const plannedEnd = page.endsAt();
@@ -46,6 +53,7 @@ try {
   page.ui.modal = { type: 'settings' };
   page.renderModal();
   assert(!nodes.get('modal').innerHTML.includes('data-act="queueMatching"'), 'Equal/Balanced selector hidden for now');
+  assert(!nodes.get('modal').innerHTML.includes('data-modal="scheduled"') && nodes.get('modal').innerHTML.includes('Scheduled Matches') && nodes.get('modal').innerHTML.includes('Paused'), 'Scheduled Matches is greyed out for now in Session Settings');
   assert(nodes.get('modal').innerHTML.includes(page.matchingHelp()));
   session.tournament = {};
   page.renderModal();

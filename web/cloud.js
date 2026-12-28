@@ -193,7 +193,7 @@ function encodeSessionForCloud(x) {
   if (['auto', 'equalSkill', 'balancedSkill'].includes(x.queueMatching)) docObj.queueMatching = x.queueMatching;
   if (Array.isArray(x.scheduled)) docObj.scheduled = x.scheduled.slice(0, 100).map(stripUndefined);
   // only when there are some, so sessions save even before the rules allow the field
-  if (Array.isArray(x.nextGames) && x.nextGames.length) docObj.nextGames = x.nextGames.slice(0, 30).map(g => stripUndefined({ format: g.format, a: g.a, b: g.b, note: g.note || null }));
+  if (Array.isArray(x.nextGames) && x.nextGames.length) docObj.nextGames = x.nextGames.slice(0, 30).map(g => stripUndefined({ format: g.format, a: g.a, b: g.b, note: g.note || null, ...(g.manual ? { manual: true } : {}) }));
   if (typeof x.scheduleUnlocked === 'boolean') docObj.scheduleUnlocked = x.scheduleUnlocked;
   if (typeof x.scheduledActive === 'string') docObj.scheduledActive = x.scheduledActive.slice(0, 100);
   docObj.tournament = x.tournament ? encodeTournamentForCloud(x.tournament) : null;
@@ -238,7 +238,7 @@ function decodeSessionFromCloud(data) {
   if (Number.isInteger(data.maxLevelGap) && data.maxLevelGap >= 1 && data.maxLevelGap <= 6) out.maxLevelGap = data.maxLevelGap;
   if (['auto', 'equalSkill', 'balancedSkill'].includes(data.queueMatching)) out.queueMatching = data.queueMatching;
   if (Array.isArray(data.scheduled)) out.scheduled = data.scheduled;
-  if (Array.isArray(data.nextGames) && data.nextGames.length) out.nextGames = data.nextGames.map(g => ({ format: g.format, a: g.a || [], b: g.b || [], ...(g.note ? { note: g.note } : {}) }));
+  if (Array.isArray(data.nextGames) && data.nextGames.length) out.nextGames = data.nextGames.map(g => ({ format: g.format, a: g.a || [], b: g.b || [], ...(g.note ? { note: g.note } : {}), ...(g.manual ? { manual: true } : {}) }));
   if (typeof data.scheduleUnlocked === 'boolean') out.scheduleUnlocked = data.scheduleUnlocked;
   if (data.scheduledActive) out.scheduledActive = data.scheduledActive;
   return out;
